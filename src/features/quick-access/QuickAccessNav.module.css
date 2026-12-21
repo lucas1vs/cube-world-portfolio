@@ -1,0 +1,23 @@
+.nav ul {
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nav a {
+  display: flex;
+  align-items: center;
+  height: var(--header-height);
+  padding: 0 clamp(0.25rem, 1.6vw, 1.125rem);
+  font-size: clamp(0.875rem, 3.6vw, 1rem);
+  font-weight: 600;
+  color: var(--text-on-wood);
+  text-decoration: none;
+}
+
+.nav a:hover {
+  color: var(--ink);
+  background: var(--gold);
+}

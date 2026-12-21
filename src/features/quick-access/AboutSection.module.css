@@ -1,0 +1,20 @@
+.section {
+  display: grid;
+  grid-template-columns: minmax(8rem, 1fr) minmax(0, 3fr);
+  gap: 1rem 3rem;
+  padding: 1rem clamp(1rem, 5vw, 5rem) 4rem;
+}
+
+.text {
+  max-width: 42rem;
+}
+
+.text p {
+  margin: 0 0 1rem;
+}
+
+@media (max-width: 48rem) {
+  .section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

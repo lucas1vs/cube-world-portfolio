@@ -1,0 +1,30 @@
+.skip {
+  position: fixed;
+  z-index: 2;
+  top: 0.5rem;
+  left: 0.5rem;
+  padding: 0.5rem 1rem;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--gold);
+  transform: translateY(-200%);
+}
+
+.skip:focus {
+  transform: none;
+}
+
+.header {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: var(--wood-dark);
+  box-shadow: 0 4px 0 var(--wood-deep);
+}
+
+.footer {
+  padding: 1.25rem clamp(1rem, 5vw, 5rem);
+  font-size: 0.9375rem;
+  color: var(--text-on-wood);
+  background: var(--wood-deep);
+}
