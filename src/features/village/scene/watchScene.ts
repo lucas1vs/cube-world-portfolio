@@ -17,7 +17,7 @@ export function watchScene({ gl, scene, invalidate }: SceneState, onVisibleChang
       scene.onAfterRender = nothing
       onVisibleChange(true)
     }
-    // Nada se move, então a sombra é calculada uma vez a cada contexto.
+    // A vila não se move e o personagem tem sombra própria: basta calcular uma vez a cada contexto.
     gl.shadowMap.needsUpdate = true
     invalidate()
   }

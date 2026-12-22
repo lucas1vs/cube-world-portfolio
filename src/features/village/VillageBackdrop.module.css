@@ -25,7 +25,7 @@
 }
 
 @media (max-width: 63.99rem) {
-  .backdrop {
+  .backdrop[data-exploring='false'] {
     position: relative;
     inset: auto;
     height: clamp(17rem, 45vw, 27rem);

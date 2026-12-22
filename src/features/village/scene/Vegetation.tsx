@@ -5,6 +5,7 @@ import { buildBush, buildLeafyTree, buildPine, type TreeDetail } from '../world/
 import { palette } from '../world/palette.ts'
 import { bedFlowers, forestTrees, grassTufts, type TreeKind } from '../world/vegetation.ts'
 import { InstancedModel } from './InstancedModel.tsx'
+import { treeMaterial } from './materials.ts'
 
 const LEAVES = { oak: palette.leaf, lime: palette.lime, blossom: palette.blossom } as const
 const VILLAGE_TREES = ['oak', 'lime', 'blossom', 'pine'] as const
@@ -43,7 +44,7 @@ export function Vegetation() {
   return (
     <>
       {trees.map(({ key, geometry, placements }) => (
-        <InstancedModel key={key} geometry={geometry} placements={placements} />
+        <InstancedModel key={key} geometry={geometry} placements={placements} material={treeMaterial} />
       ))}
       {flowers.map(({ petal, geometry, placements }) => (
         <InstancedModel key={petal} geometry={geometry} placements={placements} />
