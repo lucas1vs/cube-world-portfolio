@@ -7,10 +7,16 @@ import { PlayerInput } from './playerInput.ts'
  */
 export type ExplorationMode = 'presenting' | 'paused' | 'exploring'
 
+/** `talking`: mouse livre e personagem parado, mas a vila continua viva em volta da conversa. */
+export type SceneMode = ExplorationMode | 'talking'
+
 export interface Exploration {
-  mode: ExplorationMode
+  mode: SceneMode
   input: PlayerInput
 }
+
+/** Quanto esperar pela resposta do navegador antes de mostrar a pausa de novo. */
+const CAPTURE_TIMEOUT = 1000
 
 /** Explorar exige teclado e mouse. Telas só de toque continuam com a apresentação. */
 export const canExplore = () =>
@@ -25,12 +31,14 @@ export const canExplore = () =>
 export function useExploration(target: RefObject<HTMLElement | null>) {
   const [mode, setMode] = useState<ExplorationMode>('presenting')
   const [captureFailed, setCaptureFailed] = useState(false)
+  const [capturing, setCapturing] = useState(false)
   const [input] = useState(() => new PlayerInput())
 
   useEffect(() => {
     const element = target.current
     const isCaptured = () => element !== null && document.pointerLockElement === element
     const follow = () => {
+      setCapturing(false)
       if (isCaptured()) {
         setCaptureFailed(false)
         setMode('exploring')
@@ -42,7 +50,10 @@ export function useExploration(target: RefObject<HTMLElement | null>) {
     const releaseWhenHidden = () => {
       if (document.hidden) release()
     }
-    const fail = () => setCaptureFailed(true)
+    const fail = () => {
+      setCapturing(false)
+      setCaptureFailed(true)
+    }
 
     document.addEventListener('pointerlockchange', follow)
     document.addEventListener('pointerlockerror', fail)
@@ -59,21 +70,37 @@ export function useExploration(target: RefObject<HTMLElement | null>) {
 
   useEffect(() => (mode === 'exploring' ? input.listen() : undefined), [mode, input])
 
+  // Se o navegador não responder ao pedido, a pausa volta e dá para tentar de novo.
+  useEffect(() => {
+    if (!capturing) return
+    const timer = setTimeout(() => setCapturing(false), CAPTURE_TIMEOUT)
+    return () => clearTimeout(timer)
+  }, [capturing])
+
   const enter = useCallback(() => setMode('paused'), [])
 
-  /** Precisa ser chamada por um clique: sem isso, o navegador recusa a captura. */
+  /** Precisa ser chamada por um clique ou tecla: sem isso, o navegador recusa a captura. */
   const capture = () => {
     setCaptureFailed(false)
+    setCapturing(true)
     // A recusa também chega por `pointerlockerror`; navegadores antigos não devolvem uma promessa.
     const request = target.current?.requestPointerLock()
-    request?.catch(() => setCaptureFailed(true))
+    request?.catch(() => {
+      setCapturing(false)
+      setCaptureFailed(true)
+    })
   }
+
+  const release = useCallback(() => {
+    if (document.pointerLockElement) document.exitPointerLock()
+  }, [])
 
   const leave = useCallback(() => {
     setMode('presenting')
     setCaptureFailed(false)
-    if (document.pointerLockElement) document.exitPointerLock()
-  }, [])
+    setCapturing(false)
+    release()
+  }, [release])
 
-  return { mode, input, captureFailed, enter, capture, leave }
+  return { mode, input, captureFailed, capturing, enter, capture, release, leave }
 }

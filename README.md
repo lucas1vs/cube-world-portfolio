@@ -45,7 +45,7 @@ O código fica em `src/`, separado por responsabilidade. As pastas são criadas 
 | `shared/` | Componentes usados por mais de uma funcionalidade |
 | `test/` | Configuração dos testes |
 
-Já existem `village/` (tela de entrada e vila 3D), `player/` (personagem, controles e câmera), `npcs/` (moradores), `character-select/` (espaço reservado) e `quick-access/` (menu, projetos, sobre e contato). As demais pastas de `features/`, como `dialogue/`, chegam com as próximas etapas.
+Já existem `village/` (tela de entrada e vila 3D), `player/` (personagem, controles e câmera), `npcs/` (moradores), `interaction/` (teclas disponíveis na vila), `dialogue/` (caixa de conversa), `book/` (livro), `clinic-tour/` (visita guiada do ClinicAgent), `character-select/` (espaço reservado) e `quick-access/` (menu, projetos, sobre e contato).
 
 ### Vila 3D
 
@@ -81,7 +81,7 @@ Para mudar a vila de lugar ou acrescentar objetos, comece por `world/layout.ts`.
 | `adventurers.ts`, `Adventurer.tsx` | Modelos dos personagens e sua representação na cena |
 | `walkableWorld.ts` | Contrato entre o personagem e o lugar onde ele está |
 
-Controles: WASD ou setas para caminhar, mouse para olhar, rolagem para aproximar e Esc para pausar.
+Controles: WASD ou setas para caminhar, mouse para olhar, rolagem para aproximar, E para conversar e Esc para pausar.
 
 Para um novo obstáculo bloquear a passagem, inclua a posição em `world/layout.ts` e a medida em `world/explorable.ts`. O controlador não muda. Um novo personagem é uma entrada em `ADVENTURERS`.
 
@@ -97,6 +97,22 @@ Para um novo obstáculo bloquear a passagem, inclua a posição em `world/layout
 `behavior.ts` e `pose.ts` não usam React nem Three.js. Para um novo morador, crie o modelo em `NPC_MODELS` e inclua lugar, gestos e trajeto em `world/residents.ts`. `residents.test.ts` confere a folga do trajeto em relação a construções, objetos e outros moradores. Para um novo gesto, inclua a duração em `behavior.ts` e o desenho em `pose.ts`.
 
 Tudo o que se move sozinho deve ler `villageClock`, e não o tempo do quadro. É isso que faz a pausa valer para a vila inteira.
+
+### Visita guiada do ClinicAgent
+
+Perto da enfermeira, E inicia a conversa. Ela apresenta o projeto, responde a perguntas e entrega um livro, que reabre com L ou falando com ela.
+
+| Caminho em `src/` | Responsabilidade |
+| --- | --- |
+| `content/clinicagent/` | Falas, perguntas e capítulos, em dados sem React |
+| `features/clinic-tour/visit.ts` | Estados e transições da visita, em uma função pura |
+| `features/clinic-tour/conversation.ts` | Traduz o estado em fala e opções |
+| `features/clinic-tour/useClinicTour.ts` | Liga a visita às teclas e à captura do mouse |
+| `features/clinic-tour/ClinicTour.tsx` | Mostra a conversa ou o livro, nunca os dois |
+| `features/dialogue/`, `features/book/` | Caixa de conversa e livro, sem conhecer o ClinicAgent |
+| `features/village/world/interactions.ts` | Quem conversa e a que distância |
+
+O conteúdo segue o repositório do ClinicAgent. Quando ele mudar, revise `content/clinicagent/`: o que ainda não existe deve continuar sendo apresentado como plano.
 
 ## Decisões técnicas
 
@@ -118,3 +134,6 @@ Tudo o que se move sozinho deve ler `villageClock`, e não o tempo do quadro. É
 - **O pé apoiado não desliza:** o tamanho do passo vem da velocidade, e o pé no chão recua exatamente o que o corpo avança.
 - **Trajetos fixos em vez de pathfinding:** os moradores usam a caminhada e as colisões do visitante. Quem encontra alguém à frente espera o caminho abrir.
 - **Vento, água e bandeiras na GPU:** cada planta se inclina no shader, sem custo de CPU. As sombras da vila continuam calculadas uma vez, por isso o balanço das copas é pequeno e os tecidos não projetam sombra.
+- **Um só lugar por vez na visita:** a conversa e o livro são valores do mesmo estado, então não há como aparecerem juntos. Uma ação que não vale no lugar atual é ignorada.
+- **A conversa solta o mouse:** as opções funcionam com teclado, mouse e leitor de tela. Ao fechar, a captura volta no mesmo gesto; se o navegador recusar, a placa de pausa permite continuar.
+- **A visita não é salva:** o ponto da conversa e o livro valem até a página ser recarregada.

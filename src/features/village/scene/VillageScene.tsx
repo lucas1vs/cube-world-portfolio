@@ -1,9 +1,11 @@
 import { useFrame } from '@react-three/fiber'
-import { useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
+import type { NpcId } from '../../npcs/models.ts'
 import { Player } from '../../player/Player.tsx'
 import type { Exploration } from '../../player/useExploration.ts'
 import { CAMERA } from '../world/camera.ts'
 import { villageWorld } from '../world/explorable.ts'
+import { talkerNear } from '../world/interactions.ts'
 import { SPAWN } from '../world/layout.ts'
 import { populate } from '../world/population.ts'
 import { RESIDENTS } from '../world/residents.ts'
@@ -17,12 +19,32 @@ import { Residents } from './Residents.tsx'
 import { Terrain } from './Terrain.tsx'
 import { Vegetation } from './Vegetation.tsx'
 import { VillageCamera } from './VillageCamera.tsx'
-import { villageClock } from './villageClock.ts'
+import { isVillageAwake, villageClock } from './villageClock.ts'
 
-export function VillageScene({ exploration }: { exploration: Exploration }) {
+interface VillageSceneProps {
+  exploration: Exploration
+  onNearbyChange: (id: NpcId | null) => void
+}
+
+export function VillageScene({ exploration, onNearbyChange }: VillageSceneProps) {
   const [population] = useState(() => populate(RESIDENTS, villageWorld))
   // Roda antes de tudo: no resto do quadro, todos leem o mesmo tempo.
-  useFrame((_, delta) => villageClock.advance(exploration.mode, delta), -3)
+  useFrame(({ invalidate }, delta) => {
+    villageClock.advance(exploration.mode, delta)
+    if (isVillageAwake(exploration.mode)) invalidate()
+  }, -3)
+
+  const nearby = useRef<NpcId | null>(null)
+  const { moveVisitor } = population
+  const followVisitor = useCallback(
+    (x: number, z: number) => {
+      moveVisitor(x, z)
+      const talker = talkerNear(x, z)
+      // Só avisa na mudança: isto roda a cada quadro, fora do React.
+      if (talker !== nearby.current) onNearbyChange((nearby.current = talker))
+    },
+    [moveVisitor, onNearbyChange],
+  )
 
   return (
     <>
@@ -34,7 +56,7 @@ export function VillageScene({ exploration }: { exploration: Exploration }) {
       <Decorations />
       <FountainWater />
       <Flags />
-      <Residents population={population} />
+      <Residents population={population} talking={exploration.mode === 'talking'} />
       <Player
         exploration={exploration}
         world={population.visitorWorld}
@@ -42,7 +64,7 @@ export function VillageScene({ exploration }: { exploration: Exploration }) {
         adventurer="sword"
         material={voxelMaterial}
         fov={CAMERA.fov}
-        onMove={population.moveVisitor}
+        onMove={followVisitor}
       />
     </>
   )

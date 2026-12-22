@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { profile } from '../../content/profile.ts'
+import { ClinicTour } from '../clinic-tour/ClinicTour.tsx'
+import { useClinicTour } from '../clinic-tour/useClinicTour.ts'
+import { InteractionHints } from '../interaction/InteractionHints.tsx'
+import type { NpcId } from '../npcs/models.ts'
 import { ControlsPanel } from '../player/ControlsPanel.tsx'
 import { canExplore, useExploration } from '../player/useExploration.ts'
 import { VillageBackdrop } from './VillageBackdrop.tsx'
@@ -12,7 +16,12 @@ export function VillageEntrance() {
   const [hasControls] = useState(canExplore)
   const section = useRef<HTMLElement>(null)
   const backdrop = useRef<HTMLDivElement>(null)
-  const { mode, input, captureFailed, enter, capture, leave } = useExploration(backdrop)
+  const { mode, input, captureFailed, capturing, enter, capture, release, leave } = useExploration(backdrop)
+  const [nearby, setNearby] = useState<NpcId | null>(null)
+  const nurseNearby = nearby === 'nurse'
+  const { visit, act, interrupt } = useClinicTour({ mode, nurseNearby, releaseMouse: release, resumeExploring: capture })
+  const visiting = visit.place.at !== 'away'
+  const talking = visiting && visit.place.at !== 'book'
   const presenting = mode === 'presenting'
   const ready = sceneVisible && hasControls
 
@@ -20,21 +29,25 @@ export function VillageEntrance() {
     (visible: boolean) => {
       setSceneVisible(visible)
       // Sem a cena não há o que explorar: devolve o mouse e volta para a apresentação.
-      if (!visible) leave()
+      if (!visible) {
+        interrupt()
+        leave()
+      }
     },
-    [leave],
+    [interrupt, leave],
   )
 
-  // A área cresce até ocupar a tela, então a página volta ao topo dela.
+  // A área ocupa a tela inteira durante a exploração e as conversas, então a página volta ao topo dela.
   useEffect(() => {
     if (!presenting) section.current?.scrollIntoView({ block: 'start' })
-  }, [presenting])
+  }, [presenting, visiting])
 
   return (
     <section ref={section} className={styles.entrance} data-exploring={!presenting} aria-labelledby="titulo">
       <VillageBackdrop
         ref={backdrop}
-        exploration={{ mode, input }}
+        exploration={{ mode: talking ? 'talking' : mode, input }}
+        onNearbyChange={setNearby}
         sceneVisible={sceneVisible}
         onSceneVisibleChange={updateScene}
       />
@@ -47,8 +60,8 @@ export function VillageEntrance() {
             {profile.name}, <span>{profile.role}</span>
           </p>
           <p>
-            Uma pequena vila de fantasia onde cada construção vai apresentar um dos meus projetos. Enquanto ela é
-            construída, tudo já está no acesso rápido.
+            Uma pequena vila de fantasia onde cada construção representa um dos meus projetos. Na clínica, a enfermeira
+            já apresenta o ClinicAgent. Os outros estão no acesso rápido.
           </p>
           <button
             type="button"
@@ -75,7 +88,18 @@ export function VillageEntrance() {
           <h1 id="titulo" className="visually-hidden">
             Cube World Portfolio
           </h1>
-          {mode === 'paused' && <ControlsPanel captureFailed={captureFailed} onExplore={capture} onLeave={leave} />}
+          {visiting ? (
+            <ClinicTour visit={visit} onAction={act} />
+          ) : mode === 'exploring' ? (
+            <InteractionHints
+              hints={[
+                ...(nurseNearby ? [{ key: 'E', label: 'Conversar com a enfermeira' }] : []),
+                ...(visit.hasBook ? [{ key: 'L', label: 'Abrir o livro' }] : []),
+              ]}
+            />
+          ) : (
+            !capturing && <ControlsPanel captureFailed={captureFailed} onExplore={capture} onLeave={leave} />
+          )}
         </>
       )}
     </section>

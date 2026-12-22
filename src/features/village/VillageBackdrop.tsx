@@ -1,4 +1,5 @@
 import { Component, lazy, Suspense, type ReactNode, type Ref } from 'react'
+import type { NpcId } from '../npcs/models.ts'
 import type { Exploration } from '../player/useExploration.ts'
 import villageEntrance from './village-entrance.svg'
 import styles from './VillageBackdrop.module.css'
@@ -10,13 +11,20 @@ interface VillageBackdropProps {
   /** Elemento que captura o mouse durante a exploração. */
   ref?: Ref<HTMLDivElement>
   exploration: Exploration
+  onNearbyChange: (id: NpcId | null) => void
   /** Se a cena 3D está na tela. Enquanto não está, quem aparece é a ilustração. */
   sceneVisible: boolean
   onSceneVisibleChange: (visible: boolean) => void
 }
 
 /** Vila em 3D. A ilustração aparece enquanto ela carrega e continua no lugar se o 3D não funcionar. */
-export function VillageBackdrop({ ref, exploration, sceneVisible, onSceneVisibleChange }: VillageBackdropProps) {
+export function VillageBackdrop({
+  ref,
+  exploration,
+  onNearbyChange,
+  sceneVisible,
+  onSceneVisibleChange,
+}: VillageBackdropProps) {
   return (
     <div
       ref={ref}
@@ -30,7 +38,11 @@ export function VillageBackdrop({ ref, exploration, sceneVisible, onSceneVisible
         <SceneBoundary onFail={() => onSceneVisibleChange(false)}>
           <Suspense fallback={null}>
             <div className={styles.canvas} data-ready={sceneVisible}>
-              <VillageCanvas exploration={exploration} onVisibleChange={onSceneVisibleChange} />
+              <VillageCanvas
+                exploration={exploration}
+                onNearbyChange={onNearbyChange}
+                onVisibleChange={onSceneVisibleChange}
+              />
             </div>
           </Suspense>
         </SceneBoundary>

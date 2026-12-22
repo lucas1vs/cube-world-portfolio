@@ -1,0 +1,33 @@
+.hints {
+  position: absolute;
+  inset: auto 0 2rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.hint {
+  display: flex;
+  gap: 0.625rem;
+  align-items: center;
+  padding: 0.5rem 1rem 0.5rem 0.625rem;
+  margin: 0;
+  font-weight: 700;
+  color: var(--text-on-wood);
+  background: var(--wood);
+  border: 4px solid var(--wood-dark);
+  box-shadow: 0 4px 0 var(--wood-deep);
+}
+
+.hint kbd {
+  display: grid;
+  place-items: center;
+  min-width: 2rem;
+  height: 2rem;
+  font: inherit;
+  color: var(--ink);
+  background: var(--gold);
+  box-shadow: 0 3px 0 var(--gold-dark);
+}

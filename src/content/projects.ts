@@ -34,10 +34,11 @@ export const projects: readonly Project[] = [
       'Regras de agendamento, remarcação e cancelamento',
       'Cadastro de pacientes com confirmação de e\u2011mail',
       'Integração com o Google Agenda de cada profissional',
+      'Login da equipe, permissões por papel e dados isolados por clínica',
       'Agente de IA local, só em rota de demonstração para desenvolvimento',
     ],
     next: ['Interface de chat para demonstração', 'Integração com o WhatsApp'],
-    stack: ['C#', '.NET 10', 'ASP.NET Core', 'EF Core', 'SQL Server', 'Docker', 'xUnit'],
+    stack: ['C#', '.NET 10', 'ASP.NET Core', 'EF Core', 'SQL Server', 'Identity', 'Docker', 'xUnit'],
     repository: 'https://github.com/lucas1vs/ClinicAgent',
   },
   {

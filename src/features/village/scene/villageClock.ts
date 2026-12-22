@@ -1,11 +1,14 @@
-import type { ExplorationMode } from '../../player/useExploration.ts'
+import type { SceneMode } from '../../player/useExploration.ts'
 
 /** Passo máximo: o primeiro quadro depois de uma pausa não traz o tempo que ficou parado. */
 const MAX_DELTA = 0.1
 
+/** Se a vida da vila segue: durante a exploração e enquanto alguém conversa com o visitante. */
+export const isVillageAwake = (mode: SceneMode) => mode === 'exploring' || mode === 'talking'
+
 /**
  * Relógio único de tudo o que se move sozinho na vila: moradores, água, vento e bandeiras.
- * Fora da exploração ele para, e com ele tudo o que o lê, sem que cada sistema trate a pausa.
+ * Fora da exploração e das conversas ele para, e com ele tudo o que o lê, sem que cada sistema trate a pausa.
  */
 export class VillageClock {
   /** Segundos de vida da vila, no formato que os materiais recebem direto na GPU. */
@@ -13,8 +16,8 @@ export class VillageClock {
   /** Avanço no quadro atual. Zero em pausa. */
   delta = 0
 
-  advance(mode: ExplorationMode, frameDelta: number) {
-    this.delta = mode === 'exploring' ? Math.min(frameDelta, MAX_DELTA) : 0
+  advance(mode: SceneMode, frameDelta: number) {
+    this.delta = isVillageAwake(mode) ? Math.min(frameDelta, MAX_DELTA) : 0
     this.time.value += this.delta
   }
 }

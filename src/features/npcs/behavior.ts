@@ -41,6 +41,8 @@ const ACTION_SECONDS: Record<NpcAction, number> = {
   basket: 4.5,
 }
 const REST_SECONDS = [1.4, 3.6] as const
+/** Tempo que um gesto leva para aparecer e sumir. */
+export const ACTION_FADE = 0.7
 const TURN = { speed: 2.6, easing: 6, aligned: 0.12 } as const
 /** Espaço livre que o morador exige à frente antes de continuar andando. */
 const PERSONAL_SPACE = 0.7
@@ -121,15 +123,35 @@ function isBlocked(npc: NpcState, directionX: number, directionZ: number, others
   return false
 }
 
+/** Vira o corpo aos poucos. Devolve a velocidade do giro, para os pés acompanharem. */
+function turnToward(npc: NpcState, heading: number, delta: number) {
+  const difference = angleBetween(npc.heading, heading)
+  const turning = clamp(-TURN.speed, difference * TURN.easing, TURN.speed)
+  npc.heading += Math.abs(turning * delta) > Math.abs(difference) ? difference : turning * delta
+  return turning
+}
+
 /**
  * Avança um morador no tempo. `delta` zero, como na pausa, não muda nada.
  * `world` já inclui os outros corpos como obstáculos; `others` serve para parar antes de encostar.
+ * Com `listener`, encerra o gesto e fica de frente para quem conversa. Só vale para quem não tem trajeto.
  */
-export function stepNpc(npc: NpcState, plan: NpcPlan, delta: number, world: WalkableWorld, others: readonly Circle[]) {
+export function stepNpc(
+  npc: NpcState,
+  plan: NpcPlan,
+  delta: number,
+  world: WalkableWorld,
+  others: readonly Circle[],
+  listener?: Readonly<Circle>,
+) {
   if (delta <= 0) return
   npc.time += delta
   npc.elapsed += delta
-  if (npc.elapsed >= npc.duration) decide(npc, plan)
+  if (listener && npc.phase === 'act') npc.duration = Math.min(npc.duration, npc.elapsed + ACTION_FADE)
+  if (npc.elapsed >= npc.duration) {
+    if (listener) rest(npc)
+    else decide(npc, plan)
+  }
 
   let [directionX, directionZ] = [0, 0]
   let turning = 0
@@ -143,14 +165,19 @@ export function stepNpc(npc: NpcState, plan: NpcPlan, delta: number, world: Walk
       npc.target = (npc.target + 1) % (plan.route?.length ?? 1)
       if (!waypoint.via) rest(npc)
     } else if (npc.phase === 'turn') {
-      const difference = angleBetween(npc.heading, Math.atan2(-dx, -dz))
-      turning = clamp(-TURN.speed, difference * TURN.easing, TURN.speed)
-      npc.heading += Math.abs(turning * delta) > Math.abs(difference) ? difference : turning * delta
-      if (Math.abs(difference) < TURN.aligned) enter(npc, 'walk')
+      const heading = Math.atan2(-dx, -dz)
+      const aligned = Math.abs(angleBetween(npc.heading, heading)) < TURN.aligned
+      turning = turnToward(npc, heading, delta)
+      if (aligned) enter(npc, 'walk')
     } else if (!isBlocked(npc, dx / distance, dz / distance, others)) {
       directionX = dx / distance
       directionZ = dz / distance
     }
+  }
+  if (!plan.route) {
+    // Depois da conversa, volta para a posição de sempre.
+    const heading = listener ? Math.atan2(npc.x - listener.x, npc.z - listener.z) : plan.heading
+    turning = turnToward(npc, heading, delta)
   }
   walk(npc, directionX, directionZ, NPC_PACE, delta, world)
   npc.body.x = npc.x
@@ -163,6 +190,6 @@ export function stepNpc(npc: NpcState, plan: NpcPlan, delta: number, world: Walk
 
   // De tempos em tempos olha para um lado; andando, olha mais para a frente.
   const moment = Math.floor(npc.time / 2.7)
-  const aim = hash(npc.seed, moment, 5) < 0.4 ? 0 : (hash(npc.seed, moment, 6) - 0.5) * (npc.phase === 'walk' ? 0.5 : 1.3)
+  const aim = listener || hash(npc.seed, moment, 5) < 0.4 ? 0 : (hash(npc.seed, moment, 6) - 0.5) * (npc.phase === 'walk' ? 0.5 : 1.3)
   npc.glance += (aim - npc.glance) * damping(3.5, delta)
 }
