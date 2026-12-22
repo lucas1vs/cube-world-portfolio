@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { profile } from '../../content/profile.ts'
 import { VillageBackdrop } from './VillageBackdrop.tsx'
 import styles from './VillageEntrance.module.css'
@@ -5,9 +6,11 @@ import styles from './VillageEntrance.module.css'
 const noteId = 'entrada-indisponivel'
 
 export function VillageEntrance() {
+  const [sceneVisible, setSceneVisible] = useState(false)
+
   return (
     <section className={styles.entrance} aria-labelledby="titulo">
-      <VillageBackdrop />
+      <VillageBackdrop sceneVisible={sceneVisible} onSceneVisibleChange={setSceneVisible} />
       <div className={styles.sign}>
         <h1 id="titulo" className={styles.title}>
           Cube World <span>Portfolio</span>
@@ -26,7 +29,9 @@ export function VillageEntrance() {
           Entrar na vila
         </button>
         <p id={noteId} className={styles.note}>
-          A vila já está em 3D. Caminhar por ela chega na próxima etapa.
+          {sceneVisible
+            ? 'A vila já está em 3D. Caminhar por ela chega na próxima etapa.'
+            : 'Caminhar pela vila chega na próxima etapa.'}
         </p>
       </div>
     </section>

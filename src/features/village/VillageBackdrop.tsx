@@ -1,15 +1,18 @@
-import { Component, lazy, Suspense, useCallback, useState, type ReactNode } from 'react'
+import { Component, lazy, Suspense, type ReactNode } from 'react'
 import villageEntrance from './village-entrance.svg'
 import styles from './VillageBackdrop.module.css'
 
 const VillageCanvas = lazy(() => import('./scene/VillageCanvas.tsx'))
 const supportsWebGL = 'WebGL2RenderingContext' in window
 
-/** Vila em 3D. A ilustração aparece enquanto ela carrega e continua no lugar se o 3D não funcionar. */
-export function VillageBackdrop() {
-  const [ready, setReady] = useState(false)
-  const showScene = useCallback(() => setReady(true), [])
+interface VillageBackdropProps {
+  /** Se a cena 3D está na tela. Enquanto não está, quem aparece é a ilustração. */
+  sceneVisible: boolean
+  onSceneVisibleChange: (visible: boolean) => void
+}
 
+/** Vila em 3D. A ilustração aparece enquanto ela carrega e continua no lugar se o 3D não funcionar. */
+export function VillageBackdrop({ sceneVisible, onSceneVisibleChange }: VillageBackdropProps) {
   return (
     <div
       className={styles.backdrop}
@@ -18,10 +21,10 @@ export function VillageBackdrop() {
     >
       <img className={styles.illustration} src={villageEntrance} width={1600} height={900} alt="" />
       {supportsWebGL && (
-        <SceneBoundary>
+        <SceneBoundary onFail={() => onSceneVisibleChange(false)}>
           <Suspense fallback={null}>
-            <div className={styles.canvas} data-ready={ready}>
-              <VillageCanvas onReady={showScene} />
+            <div className={styles.canvas} data-ready={sceneVisible}>
+              <VillageCanvas onVisibleChange={onSceneVisibleChange} />
             </div>
           </Suspense>
         </SceneBoundary>
@@ -31,11 +34,15 @@ export function VillageBackdrop() {
 }
 
 /** Se o 3D falhar, retira só a cena: a ilustração e o resto da página continuam funcionando. */
-class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+class SceneBoundary extends Component<{ children: ReactNode; onFail: () => void }, { failed: boolean }> {
   override state = { failed: false }
 
   static getDerivedStateFromError() {
     return { failed: true }
+  }
+
+  override componentDidCatch() {
+    this.props.onFail()
   }
 
   override render() {

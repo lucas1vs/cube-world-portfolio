@@ -4,12 +4,12 @@ import { CAMERA } from '../world/camera.ts'
 import { VillageScene } from './VillageScene.tsx'
 
 interface VillageCanvasProps {
-  /** Chamado depois que o primeiro quadro aparece. */
-  onReady: () => void
+  /** Avisa quando o primeiro quadro aparece, e também se a GPU perder ou recuperar a cena. */
+  onVisibleChange: (visible: boolean) => void
 }
 
 /** Ponto de entrada do 3D. É carregado à parte, para não pesar na página inicial. */
-export default function VillageCanvas({ onReady }: VillageCanvasProps) {
+export default function VillageCanvas({ onVisibleChange }: VillageCanvasProps) {
   return (
     <Canvas
       flat
@@ -17,11 +17,18 @@ export default function VillageCanvas({ onReady }: VillageCanvasProps) {
       dpr={[1, 1.75]}
       // A cena ainda é parada: só redesenha quando algo muda, como o tamanho da janela.
       frameloop="demand"
+      // Sem eventos de ponteiro, o mouse e o toque continuam agindo na página.
+      style={{ pointerEvents: 'none' }}
       camera={{ fov: CAMERA.fov, near: CAMERA.near, far: CAMERA.far }}
-      onCreated={bakeShadows}
+      onCreated={(state) => {
+        bakeShadows(state)
+        const { domElement } = state.gl
+        domElement.addEventListener('webglcontextlost', () => onVisibleChange(false))
+        domElement.addEventListener('webglcontextrestored', () => onVisibleChange(true))
+      }}
     >
       <VillageScene />
-      <FirstFrame onReady={onReady} />
+      <FirstFrame onVisibleChange={onVisibleChange} />
     </Canvas>
   )
 }
@@ -37,13 +44,13 @@ function bakeShadows({ gl, invalidate }: RootState) {
   bake()
 }
 
-function FirstFrame({ onReady }: VillageCanvasProps) {
+function FirstFrame({ onVisibleChange }: VillageCanvasProps) {
   useEffect(() => {
     const stop = addAfterEffect(() => {
       stop()
-      onReady()
+      onVisibleChange(true)
     })
     return stop
-  }, [onReady])
+  }, [onVisibleChange])
   return null
 }
