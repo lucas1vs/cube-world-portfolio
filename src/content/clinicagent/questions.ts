@@ -1,7 +1,4 @@
-export interface Question {
-  question: string
-  answer: readonly string[]
-}
+import type { Question } from '../guidedTour.ts'
 
 export const questionsIntro = {
   first: 'Nosso passeio termina aqui, mas ainda há alguns bastidores para conhecer. Algum deles desperta sua curiosidade?',

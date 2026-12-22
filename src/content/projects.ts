@@ -15,12 +15,21 @@ export interface ActiveProject extends BaseProject {
   repository: string
 }
 
+/** Projeto concluído. Os textos seguem o código do repositório e a visita guiada. */
+export interface FinishedProject extends BaseProject {
+  kind: 'finished'
+  features: readonly string[]
+  decisions: readonly string[]
+  stack: readonly string[]
+  repository: string
+}
+
 /** Ideia ainda sem código: não tem funcionalidades nem links para mostrar. */
 export interface ProjectIdea extends BaseProject {
   kind: 'idea'
 }
 
-export type Project = ActiveProject | ProjectIdea
+export type Project = ActiveProject | FinishedProject | ProjectIdea
 
 export const projects: readonly Project[] = [
   {
@@ -42,20 +51,26 @@ export const projects: readonly Project[] = [
     repository: 'https://github.com/lucas1vs/ClinicAgent',
   },
   {
-    kind: 'active',
+    kind: 'finished',
     id: 'pfm',
     name: 'PFM',
     building: 'Banco',
     description:
-      'Projeto de gerenciamento financeiro pessoal, com foco na organização de receitas, despesas e acompanhamento financeiro.',
-    done: [
-      'Autenticação e isolamento de dados por usuário',
-      'Receitas, despesas e transferências',
-      'Saldo por fonte e resumo mensal',
-      'Receitas e despesas recorrentes',
+      'API de finanças pessoais para quem quer saber de onde o dinheiro vem, para onde vai e o que já está comprometido. Reúne contas, vales, cartões, parcelas e orçamento em um só lugar.',
+    features: [
+      'Receitas, despesas e transferências, com saldo por fonte',
+      'Orçamento mensal por categoria, em porcentagem ou valor fixo',
+      'Recorrências e parcelamentos',
+      'Cartões de crédito, com limite, compras parceladas e faturas',
+      'Resumo mensal e relatórios de despesas',
     ],
-    next: ['Cartão de crédito e fatura'],
-    stack: ['C#', '.NET 11', 'ASP.NET Core', 'EF Core', 'SQL Server', 'Identity', 'Testcontainers'],
+    decisions: [
+      'Saldos e faturas calculados a partir dos registros, sem valores duplicados',
+      'Compra no cartão contada uma única vez, e não de novo ao pagar a fatura',
+      'Dados isolados por usuário e proteção contra alterações simultâneas',
+      'Regras testadas também com um SQL Server real',
+    ],
+    stack: ['C#', '.NET 11', 'ASP.NET Core', 'EF Core', 'SQL Server', 'Identity', 'Docker', 'xUnit', 'Testcontainers'],
     repository: 'https://github.com/lucas1vs/PFM',
   },
   {

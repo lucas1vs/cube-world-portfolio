@@ -8,12 +8,22 @@ const card = (name: string) => {
   return within(article)
 }
 
-test.each(['ClinicAgent', 'PFM'])('%s mostra o estágio real e o repositório', (name) => {
+test('ClinicAgent mostra o estágio real e o repositório', () => {
   render(<ProjectsSection />)
 
-  expect(card(name).getByText('Em desenvolvimento')).toBeTruthy()
-  expect(card(name).getByText('Próximas etapas')).toBeTruthy()
-  expect(card(name).getByRole('link').getAttribute('href')).toBe(`https://github.com/lucas1vs/${name}`)
+  expect(card('ClinicAgent').getByText('Em desenvolvimento')).toBeTruthy()
+  expect(card('ClinicAgent').getByText('Próximas etapas')).toBeTruthy()
+  expect(card('ClinicAgent').getByRole('link').getAttribute('href')).toBe('https://github.com/lucas1vs/ClinicAgent')
+})
+
+test('PFM aparece como concluído, com recursos, decisões e repositório, sem etapas pendentes', () => {
+  render(<ProjectsSection />)
+
+  expect(card('PFM').getByText('Concluído')).toBeTruthy()
+  expect(card('PFM').getByText('Principais recursos')).toBeTruthy()
+  expect(card('PFM').getByText('Decisões técnicas')).toBeTruthy()
+  expect(card('PFM').queryByText('Próximas etapas')).toBeNull()
+  expect(card('PFM').getByRole('link').getAttribute('href')).toBe('https://github.com/lucas1vs/PFM')
 })
 
 test('Fitness aparece só como ideia futura, sem funcionalidades nem links', () => {

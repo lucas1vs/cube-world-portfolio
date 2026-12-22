@@ -1,13 +1,9 @@
+import type { TourLine } from '../guidedTour.ts'
+
 /*
  * Falas da enfermeira. Tudo o que ela afirma foi conferido no repositório do ClinicAgent:
  * ao mudar o projeto, revise também este texto. O que ainda não existe é dito como plano.
  */
-
-export interface TourLine {
-  text: string
-  /** Pergunta opcional desta fala. Quem não quiser perguntar só continua. */
-  aside?: { question: string; answer: readonly string[] }
-}
 
 export const tourLines: readonly TourLine[] = [
   {

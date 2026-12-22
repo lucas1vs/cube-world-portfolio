@@ -1,10 +1,4 @@
-export interface Chapter {
-  title: string
-  /** Ideia central do capítulo, em uma frase. */
-  lead: string
-  paragraphs: readonly string[]
-  links?: readonly { label: string; href: string }[]
-}
+import type { Chapter } from '../guidedTour.ts'
 
 export const bookTitle = 'O livro do ClinicAgent'
 

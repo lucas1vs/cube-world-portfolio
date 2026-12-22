@@ -1,9 +1,7 @@
-import { chapters } from '../../content/clinicagent/book.ts'
-import { questions } from '../../content/clinicagent/questions.ts'
-import { farewellLines, tourLines } from '../../content/clinicagent/tour.ts'
+import type { TourContent } from '../../content/guidedTour.ts'
 
 /**
- * Onde o visitante está na visita. É sempre um único lugar: por isso a enfermeira nunca fala
+ * Onde o visitante está na visita. É sempre um único lugar: por isso o guia nunca fala
  * com o livro aberto, e fechar um passo é o mesmo que entrar no seguinte.
  */
 export type Place =
@@ -32,7 +30,7 @@ export interface VisitState {
 }
 
 export type VisitAction =
-  /** Falar com a enfermeira. */
+  /** Falar com o guia. */
   | { type: 'talk' }
   | { type: 'advance' }
   /** Fazer a pergunta opcional da fala atual. */
@@ -50,7 +48,8 @@ export type VisitAction =
 export const initialVisit: VisitState = { place: { at: 'away' }, reached: 0, hasBook: false, asked: [], chapter: 0 }
 
 /** Uma ação que não vale no lugar atual é ignorada, então a visita nunca chega a um estado sem saída. */
-export function visitReducer(state: VisitState, action: VisitAction): VisitState {
+export function visitReducer(content: TourContent, state: VisitState, action: VisitAction): VisitState {
+  const { chapters, questions, tourLines } = content
   const { place } = state
   const go = (next: Place): VisitState => ({ ...state, place: next })
   /** Mostra uma fala da apresentação e a guarda como ponto de retorno. */
@@ -66,7 +65,7 @@ export function visitReducer(state: VisitState, action: VisitAction): VisitState
       if (state.hasBook) return go({ at: 'welcoming' })
       return state.reached === 0 || state.reached >= tourLines.length ? show(state.reached) : go({ at: 'resuming' })
     case 'advance':
-      return advance(state, show, go)
+      return advance(content, state, show, go)
     case 'askAside':
       return place.at === 'tour' && tourLines[place.line]?.aside ? go({ at: 'aside', line: place.line, reply: 0 }) : state
     case 'resume':
@@ -92,7 +91,12 @@ export function visitReducer(state: VisitState, action: VisitAction): VisitState
   }
 }
 
-function advance(state: VisitState, show: (line: number) => VisitState, go: (next: Place) => VisitState): VisitState {
+function advance(
+  { farewellLines, questions, tourLines }: TourContent,
+  state: VisitState,
+  show: (line: number) => VisitState,
+  go: (next: Place) => VisitState,
+): VisitState {
   const { place } = state
   switch (place.at) {
     case 'tour':

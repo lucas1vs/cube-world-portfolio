@@ -13,6 +13,7 @@ import {
   FOUNTAIN,
   GATE,
   LAMPS,
+  LEDGER_DESK,
   ROCKS,
   SIGNPOST,
   TREES,
@@ -40,6 +41,7 @@ type LocalBox = Box
 const centered = (halfX: number, halfZ: number): LocalBox => ({ minX: -halfX, maxX: halfX, minZ: -halfZ, maxZ: halfZ })
 
 const BENCH = centered(1.15, 0.45)
+const DESK = centered(1.05, 0.45)
 const CRATE = centered(0.56, 0.56)
 const SIGN = centered(1.4, 0.35)
 const LAMP_POST: LocalBox = { minX: -0.7, maxX: -0.05, minZ: -0.32, maxZ: 0.32 }
@@ -115,6 +117,7 @@ const obstacles: readonly Obstacle[] = [
   ...circles(FOUNTAIN_RADIUS, [FOUNTAIN]),
   ...boxes(CRATE, CRATES),
   ...boxes(BENCH, BENCHES),
+  ...boxes(DESK, [LEDGER_DESK]),
   ...boxes(LAMP_POST, LAMPS),
   ...boxes(SIGN, [SIGNPOST]),
 ].filter(isReachable)

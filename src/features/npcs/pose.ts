@@ -74,14 +74,14 @@ const ACTIONS: Record<NpcAction, (pose: Pose, t: number, w: number) => void> = {
     rightHand.y += (0.14 + Math.sin(t * 13) * 0.02) * w
     rightHand.z -= 0.36 * w
   },
-  /** Confere o relógio de bolso e aprova com a cabeça. */
-  watch({ head, leftHand }, t, w) {
-    head.pitch -= (0.26 + Math.max(0, Math.sin(t * 5)) * 0.1 * smoothstep(1.8, 2.4, t)) * w
+  /** Ergue o livro-caixa, confere e aprova com a cabeça. */
+  ledger({ head, leftHand }, t, w) {
+    head.pitch -= (0.2 + Math.max(0, Math.sin(t * 5)) * 0.1 * smoothstep(1.8, 2.4, t)) * w
     head.yaw += 0.25 * w
-    leftHand.x += 0.24 * w
-    leftHand.y += 0.16 * w
-    leftHand.z -= 0.42 * w
-    leftHand.pitch -= 0.3 * w
+    leftHand.x += 0.14 * w
+    leftHand.y += 0.12 * w
+    leftHand.z -= 0.3 * w
+    leftHand.pitch -= 0.45 * w
   },
   /** Braços para cima e tronco de um lado para o outro. */
   stretch({ torso, head, leftHand, rightHand }, t, w) {

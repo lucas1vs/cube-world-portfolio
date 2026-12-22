@@ -13,6 +13,10 @@
 
 /* Capa de couro em volta das folhas, com a costura no meio. */
 .book {
+  --cover: #8c2f2b;
+  --cover-edge: #5e1c1c;
+  --cover-deep: #3d1111;
+
   position: relative;
   display: grid;
   grid-template-columns: minmax(15rem, 2fr) 3fr;
@@ -20,12 +24,19 @@
   height: min(100%, 40rem);
   padding: 0.75rem;
   color: var(--ink);
-  background: #8c2f2b;
-  border: 6px solid #5e1c1c;
+  background: var(--cover);
+  border: 6px solid var(--cover-edge);
   box-shadow:
-    0 10px 0 #3d1111,
+    0 10px 0 var(--cover-deep),
     0 28px 36px rgb(20 30 20 / 0.45);
   animation: open 0.24s ease-out;
+}
+
+/* As cores do livro-caixa que o banqueiro carrega. */
+.book[data-cover='ledger'] {
+  --cover: #6b3f1f;
+  --cover-edge: #b17d14;
+  --cover-deep: #3a2212;
 }
 
 .contents,
@@ -53,7 +64,7 @@
 .title {
   margin: 0 0 1.25rem;
   font-size: 1.625rem;
-  color: #8c2f2b;
+  color: var(--cover);
 }
 
 .list {
@@ -102,7 +113,7 @@
 }
 
 .list button[aria-current] .number {
-  background: #8c2f2b;
+  background: var(--cover);
 }
 
 .text {
@@ -138,7 +149,7 @@
   font-size: 1.125rem;
   font-weight: 600;
   line-height: 1.4;
-  color: #8c2f2b;
+  color: var(--cover);
   border-bottom: 3px solid #ecd49c;
 }
 
@@ -156,7 +167,7 @@
 
 .links a {
   font-weight: 700;
-  color: #8c2f2b;
+  color: var(--cover);
 }
 
 .turning {

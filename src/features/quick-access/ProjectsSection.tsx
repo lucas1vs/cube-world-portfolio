@@ -1,4 +1,5 @@
-import { projects, type ActiveProject, type Project } from '../../content/projects.ts'
+import { Fragment } from 'react'
+import { projects, type Project } from '../../content/projects.ts'
 import { ExternalLink } from '../../shared/ExternalLink.tsx'
 import styles from './ProjectsSection.module.css'
 
@@ -15,36 +16,49 @@ export function ProjectsSection() {
   )
 }
 
+const STATUS: Record<Project['kind'], string> = {
+  active: 'Em desenvolvimento',
+  finished: 'Concluído',
+  idea: 'Ideia futura',
+}
+
 function ProjectCard({ project }: { project: Project }) {
-  const isActive = project.kind === 'active'
   return (
     <article className={styles.card} data-project={project.id}>
       <header>
         <h3>{project.name}</h3>
-        <p className={styles.status}>{isActive ? 'Em desenvolvimento' : 'Ideia futura'}</p>
+        <p className={styles.status}>{STATUS[project.kind]}</p>
       </header>
       <p>{project.description}</p>
-      {isActive && <ProjectDetails project={project} />}
+      {project.kind !== 'idea' && <ProjectDetails project={project} />}
       <p className={styles.building}>Na vila: {project.building.toLowerCase()}</p>
     </article>
   )
 }
 
-function ProjectDetails({ project }: { project: ActiveProject }) {
+function ProjectDetails({ project }: { project: Exclude<Project, { kind: 'idea' }> }) {
+  const lists =
+    project.kind === 'active'
+      ? [
+          { title: 'Já implementado', items: project.done },
+          { title: 'Próximas etapas', items: project.next },
+        ]
+      : [
+          { title: 'Principais recursos', items: project.features },
+          { title: 'Decisões técnicas', items: project.decisions },
+        ]
   return (
     <>
-      <h4>Já implementado</h4>
-      <ul>
-        {project.done.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-      </ul>
-      <h4>Próximas etapas</h4>
-      <ul>
-        {project.next.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-      </ul>
+      {lists.map(({ title, items }) => (
+        <Fragment key={title}>
+          <h4>{title}</h4>
+          <ul>
+            {items.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </Fragment>
+      ))}
       <p className={styles.stack}>{project.stack.join(', ')}</p>
       <ExternalLink href={project.repository} className={styles.repository}>
         Ver {project.name} no GitHub

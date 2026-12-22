@@ -5,7 +5,7 @@ import { hash, lerp } from '../village/world/noise.ts'
 import type { NpcId } from './models.ts'
 
 /** Gestos que um morador faz parado. Cada um é desenhado em `pose.ts`. */
-export type NpcAction = 'survey' | 'lookout' | 'greet' | 'notes' | 'watch' | 'stretch' | 'curl' | 'basket'
+export type NpcAction = 'survey' | 'lookout' | 'greet' | 'notes' | 'ledger' | 'stretch' | 'curl' | 'basket'
 
 export interface Waypoint {
   at: readonly [x: number, z: number]
@@ -35,7 +35,7 @@ const ACTION_SECONDS: Record<NpcAction, number> = {
   lookout: 4.5,
   greet: 3,
   notes: 5,
-  watch: 4,
+  ledger: 4.5,
   stretch: 6.5,
   curl: 6,
   basket: 4.5,

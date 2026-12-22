@@ -1,36 +1,38 @@
-import { bookTitle, chapters } from '../../content/clinicagent/book.ts'
 import { Book } from '../book/Book.tsx'
 import { DialogueBox } from '../dialogue/DialogueBox.tsx'
 import { currentSpeech } from './conversation.ts'
-import nursePortrait from './nurse-portrait.svg'
+import { GUIDES, type GuideId } from './guides.ts'
 import type { VisitAction, VisitState } from './visit.ts'
 
-interface ClinicTourProps {
+interface GuidedTourProps {
+  guide: GuideId
   visit: VisitState
   onAction: (action: VisitAction) => void
 }
 
 /** Mostra a conversa ou o livro, nunca os dois. */
-export function ClinicTour({ visit, onAction }: ClinicTourProps) {
+export function GuidedTour({ guide, visit, onAction }: GuidedTourProps) {
+  const { name, portrait, cover, content } = GUIDES[guide]
   const leave = () => onAction({ type: 'leave' })
 
   if (visit.place.at === 'book')
     return (
       <Book
-        title={bookTitle}
-        chapters={chapters}
+        title={content.bookTitle}
+        chapters={content.chapters}
         current={visit.chapter}
+        cover={cover}
         onTurnTo={(chapter) => onAction({ type: 'turnTo', chapter })}
         onClose={leave}
       />
     )
 
-  const speech = currentSpeech(visit)
+  const speech = currentSpeech(content, visit)
   if (!speech) return null
   return (
     <DialogueBox
-      speaker="Enfermeira"
-      portrait={nursePortrait}
+      speaker={name}
+      portrait={portrait}
       line={speech}
       onChoose={(index) => {
         const choice = speech.choices[index]

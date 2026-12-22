@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { profile } from '../../content/profile.ts'
-import { ClinicTour } from '../clinic-tour/ClinicTour.tsx'
-import { useClinicTour } from '../clinic-tour/useClinicTour.ts'
+import { GuidedTour } from '../guided-tour/GuidedTour.tsx'
+import { GUIDE_IDS, GUIDES, isGuide } from '../guided-tour/guides.ts'
+import { useGuidedTours } from '../guided-tour/useGuidedTours.ts'
 import { InteractionHints } from '../interaction/InteractionHints.tsx'
 import type { NpcId } from '../npcs/models.ts'
 import { ControlsPanel } from '../player/ControlsPanel.tsx'
@@ -18,10 +19,16 @@ export function VillageEntrance() {
   const backdrop = useRef<HTMLDivElement>(null)
   const { mode, input, captureFailed, capturing, enter, capture, release, leave } = useExploration(backdrop)
   const [nearby, setNearby] = useState<NpcId | null>(null)
-  const nurseNearby = nearby === 'nurse'
-  const { visit, act, interrupt } = useClinicTour({ mode, nurseNearby, releaseMouse: release, resumeExploring: capture })
-  const visiting = visit.place.at !== 'away'
-  const talking = visiting && visit.place.at !== 'book'
+  const guide = isGuide(nearby) ? nearby : null
+  const { visits, active, book, act, interrupt } = useGuidedTours({
+    mode,
+    nearby: guide,
+    releaseMouse: release,
+    resumeExploring: capture,
+  })
+  const visiting = active !== null
+  const talking = visiting && visits[active].place.at !== 'book'
+  const severalBooks = GUIDE_IDS.filter((id) => visits[id].hasBook).length > 1
   const presenting = mode === 'presenting'
   const ready = sceneVisible && hasControls
 
@@ -61,7 +68,7 @@ export function VillageEntrance() {
           </p>
           <p>
             Uma pequena vila de fantasia onde cada construção representa um dos meus projetos. Na clínica, a enfermeira
-            já apresenta o ClinicAgent. Os outros estão no acesso rápido.
+            apresenta o ClinicAgent. No banco, o banqueiro abre as contas do PFM.
           </p>
           <button
             type="button"
@@ -88,13 +95,14 @@ export function VillageEntrance() {
           <h1 id="titulo" className="visually-hidden">
             Cube World Portfolio
           </h1>
-          {visiting ? (
-            <ClinicTour visit={visit} onAction={act} />
+          {active ? (
+            <GuidedTour guide={active} visit={visits[active]} onAction={act} />
           ) : mode === 'exploring' ? (
             <InteractionHints
               hints={[
-                ...(nurseNearby ? [{ key: 'E', label: 'Conversar com a enfermeira' }] : []),
-                ...(visit.hasBook ? [{ key: 'L', label: 'Abrir o livro' }] : []),
+                ...(guide ? [{ key: 'E', label: GUIDES[guide].invitation }] : []),
+                // Com mais de um livro, o aviso diz qual deles a tecla abre.
+                ...(book ? [{ key: 'L', label: severalBooks ? `Abrir o livro do ${GUIDES[book].project}` : 'Abrir o livro' }] : []),
               ]}
             />
           ) : (
