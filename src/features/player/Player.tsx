@@ -1,11 +1,12 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef, useState } from 'react'
 import type { Material } from 'three'
+import type { Vec3 } from '../village/voxel/quads.ts'
 import { Adventurer } from './Adventurer.tsx'
 import type { AdventurerId } from './adventurers.ts'
 import { CameraRig } from './cameraRig.ts'
 import { createPlayer, playerSpeed, stepPlayer } from './movement.ts'
-import { createOrbit, rotateOrbit, stepOrbit, zoomOrbit, type OrbitState } from './orbitCamera.ts'
+import { createOrbit, orbitPosition, rotateOrbit, stepOrbit, viewYaw, zoomOrbit } from './orbitCamera.ts'
 import type { Exploration } from './useExploration.ts'
 import type { WalkableWorld } from './walkableWorld.ts'
 
@@ -49,14 +50,16 @@ export function Player({ exploration, world, spawn, adventurer, material, fov }:
     const look = input.takeLook()
     rotateOrbit(orbit.current, look.x, look.y)
     zoomOrbit(orbit.current, look.scroll)
-    stepPlayer(player.current, input.intent, orbit.current.yaw, delta, world)
+    stepPlayer(player.current, input.intent, viewYaw(orbit.current), delta, world)
 
     const cameraDelta = Math.min(delta, MAX_CAMERA_DELTA)
+    const before = orbitPosition(orbit.current)
     stepOrbit(orbit.current, player.current, cameraDelta, world)
+    const after = orbitPosition(orbit.current)
     rig.current.apply(camera, orbit.current, fov, size, cameraDelta)
 
     // Em pausa, para de desenhar assim que tudo se acomoda.
-    const settled = playerSpeed(player.current) < 0.01 && rig.current.arrived && isSettled(orbit.current, player.current)
+    const settled = playerSpeed(player.current) < 0.01 && rig.current.arrived && isSamePlace(before, after)
     if (mode === 'exploring' || !settled) invalidate()
     // Prioridade negativa: roda antes do modelo, que assim nunca mostra a posição do quadro anterior.
   }, -1)
@@ -64,6 +67,4 @@ export function Player({ exploration, world, spawn, adventurer, material, fov }:
   return <Adventurer id={adventurer} player={player} material={material} />
 }
 
-const isSettled = ({ yaw, pitch, zoom, wanted, pivot }: OrbitState, { x, z }: { x: number; z: number }) =>
-  Math.abs(wanted.yaw - yaw) + Math.abs(wanted.pitch - pitch) + Math.abs(wanted.zoom - zoom) < 0.005 &&
-  Math.hypot(pivot.x - x, pivot.z - z) < 0.01
+const isSamePlace = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 0.0005

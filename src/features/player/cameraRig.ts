@@ -1,5 +1,5 @@
 import { PerspectiveCamera, Quaternion, Vector3, type Camera } from 'three'
-import { orbitPosition, type OrbitState } from './orbitCamera.ts'
+import { orbitPosition, viewPitch, viewYaw, type OrbitState } from './orbitCamera.ts'
 
 const ENTRY_SECONDS = 1.3
 const UP = new Vector3(0, 1, 0)
@@ -30,11 +30,12 @@ export class CameraRig {
     const t = this.progress * this.progress * (3 - 2 * this.progress)
 
     camera.position.set(...orbitPosition(orbit))
+    const [yaw, pitch] = [viewYaw(orbit), viewPitch(orbit)]
     // `lookAt` falha se a câmera encostar no ponto observado, então a direção vem dos ângulos.
     this.target.set(
-      camera.position.x - Math.sin(orbit.yaw) * Math.cos(orbit.pitch),
-      camera.position.y - Math.sin(orbit.pitch),
-      camera.position.z - Math.cos(orbit.yaw) * Math.cos(orbit.pitch),
+      camera.position.x - Math.sin(yaw) * Math.cos(pitch),
+      camera.position.y - Math.sin(pitch),
+      camera.position.z - Math.cos(yaw) * Math.cos(pitch),
     )
     camera.up.copy(UP)
     camera.lookAt(this.target)
