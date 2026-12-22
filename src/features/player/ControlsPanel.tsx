@@ -1,14 +1,17 @@
 import { useEffect, useRef } from 'react'
 import styles from './ControlsPanel.module.css'
+import { PauseIcon } from './PauseIcon.tsx'
+import type { ControlScheme } from './useExploration.ts'
 
 interface ControlsPanelProps {
+  controls: ControlScheme
   captureFailed: boolean
   onExplore: () => void
   onLeave: () => void
 }
 
-/** Placa mostrada antes de explorar e a cada pausa: ensina os controles e pede o clique que captura o mouse. */
-export function ControlsPanel({ captureFailed, onExplore, onLeave }: ControlsPanelProps) {
+/** Placa mostrada antes de explorar e a cada pausa: ensina os controles e pede o gesto que começa a exploração. */
+export function ControlsPanel({ controls, captureFailed, onExplore, onLeave }: ControlsPanelProps) {
   const explore = useRef<HTMLButtonElement>(null)
   useEffect(() => explore.current?.focus({ preventScroll: true }), [])
 
@@ -17,26 +20,7 @@ export function ControlsPanel({ captureFailed, onExplore, onLeave }: ControlsPan
       <h2 id="controles" className={styles.title}>
         Como explorar
       </h2>
-      <dl className={styles.controls}>
-        <dt className={styles.keys}>
-          {['W', 'A', 'S', 'D'].map((key) => (
-            <kbd key={key}>{key}</kbd>
-          ))}
-        </dt>
-        <dd>Caminhar</dd>
-        <dt>Mouse</dt>
-        <dd>Olhar ao redor</dd>
-        <dt>Rolagem</dt>
-        <dd>Aproximar ou afastar</dd>
-        <dt>
-          <kbd>E</kbd>
-        </dt>
-        <dd>Conversar com a enfermeira, na clínica</dd>
-        <dt>
-          <kbd>Esc</kbd>
-        </dt>
-        <dd>Pausar e soltar o mouse</dd>
-      </dl>
+      <dl className={styles.controls}>{controls === 'touch' ? <TouchHelp /> : <DesktopHelp />}</dl>
       <div className={styles.actions}>
         <button ref={explore} type="button" className={styles.explore} onClick={onExplore}>
           Explorar
@@ -46,10 +30,55 @@ export function ControlsPanel({ captureFailed, onExplore, onLeave }: ControlsPan
         </button>
       </div>
       <p className={styles.note} role="status">
-        {captureFailed
-          ? 'O navegador ainda não liberou o mouse. Espere um instante e clique em Explorar de novo.'
-          : 'O mouse fica preso à vila enquanto você explora.'}
+        {note(controls, captureFailed)}
       </p>
     </div>
   )
+}
+
+const DesktopHelp = () => (
+  <>
+    <dt className={styles.keys}>
+      {['W', 'A', 'S', 'D'].map((key) => (
+        <kbd key={key}>{key}</kbd>
+      ))}
+    </dt>
+    <dd>Caminhar</dd>
+    <dt>Mouse</dt>
+    <dd>Olhar ao redor</dd>
+    <dt>Rolagem</dt>
+    <dd>Aproximar ou afastar</dd>
+    <dt>
+      <kbd>E</kbd>
+    </dt>
+    <dd>Conversar com a enfermeira, na clínica</dd>
+    <dt>
+      <kbd>Esc</kbd>
+    </dt>
+    <dd>Pausar e soltar o mouse</dd>
+  </>
+)
+
+const TouchHelp = () => (
+  <>
+    <dt>Analógico</dt>
+    <dd>Caminhar</dd>
+    <dt>Arrastar</dt>
+    <dd>Olhar ao redor</dd>
+    <dt>Pinça</dt>
+    <dd>Aproximar ou afastar</dd>
+    <dt>
+      <kbd>
+        <PauseIcon />
+        <span className="visually-hidden">Botão de pausa</span>
+      </kbd>
+    </dt>
+    <dd>Pausar</dd>
+  </>
+)
+
+function note(controls: ControlScheme, captureFailed: boolean) {
+  if (controls === 'touch') return 'Perto da enfermeira ou do banqueiro, aparece o botão para conversar.'
+  if (captureFailed) return 'O navegador ainda não liberou o mouse. Espere um instante e clique em Explorar de novo.'
+  return 'O mouse fica preso à vila enquanto você explora.'
 }

@@ -75,3 +75,22 @@ test('ao encerrar, solta as teclas e não ouve mais nada', () => {
   expect(input.intent).toEqual({ forward: 0, right: 0 })
   expect(input.takeLook().x).toBe(0)
 })
+
+test('o analógico entra na mesma intenção das teclas e se solta com elas ao encerrar', () => {
+  input.tilt({ forward: 0.5, right: -0.25 })
+  expect(input.intent).toEqual({ forward: 0.5, right: -0.25 })
+  key('keydown', 'KeyD')
+  expect(input.intent).toEqual({ forward: 0.5, right: 0.75 })
+  stop()
+  expect(input.intent).toEqual({ forward: 0, right: 0 })
+})
+
+test('sem o mouse capturado, o movimento dele não gira a câmera, mas as teclas e a rolagem valem', () => {
+  stop()
+  stop = input.listen({ mouse: false })
+  moveMouse(10, 5)
+  window.dispatchEvent(new WheelEvent('wheel', { deltaY: 40, cancelable: true }))
+  key('keydown', 'KeyW')
+  expect(input.takeLook()).toEqual({ x: 0, y: 0, scroll: 40 })
+  expect(input.intent.forward).toBe(1)
+})

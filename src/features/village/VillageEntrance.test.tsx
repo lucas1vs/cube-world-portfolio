@@ -12,6 +12,7 @@ import type { VillageCanvasProps } from './scene/VillageCanvas.tsx'
 interface FakeScene {
   fails: boolean
   mode?: string
+  input?: VillageCanvasProps['exploration']['input']
   visitor?: VillageCanvasProps['visitor']
   setVisible?: (visible: boolean) => void
   setNearby?: (id: 'nurse' | 'banker' | 'trainer' | null) => void
@@ -30,6 +31,7 @@ vi.mock('./scene/VillageCanvas.tsx', async () => {
       }, [onNearbyChange, onVisibleChange])
       useEffect(() => {
         scene.mode = exploration.mode
+        scene.input = exploration.input
         scene.visitor = visitor
       })
       return <canvas data-testid="cena" />
@@ -563,5 +565,221 @@ describe('visita ao banco', () => {
     approach('trainer')
     press('KeyE')
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
+
+describe('exploração por toque', () => {
+  const STILL = { forward: 0, right: 0 }
+  const stick = () => screen.getByTestId('analogico')
+  const view = () => screen.getByTestId('area-da-camera')
+  const touchUI = () => screen.queryByTestId('analogico')
+  const button = (name: string | RegExp) => screen.getByRole('button', { name })
+  const finger = (id: number, clientX = 0, clientY = 0) => ({ pointerId: id, pointerType: 'touch', clientX, clientY })
+  const tilt = (id: number, x: number, y: number) => {
+    fireEvent.pointerDown(stick(), finger(id))
+    fireEvent.pointerMove(stick(), finger(id, x, y))
+  }
+  /** Um toque completo, como no aparelho: `pointerdown`, `touchend` e, se ninguém impedir, `click`. */
+  const tap = (element: HTMLElement) => {
+    fireEvent.pointerDown(element, finger(90))
+    fireEvent.pointerUp(element, finger(90))
+    if (fireEvent.touchEnd(element, { changedTouches: [{ target: element, clientX: 0, clientY: 0 }] })) fireEvent.click(element)
+  }
+
+  beforeEach(() => {
+    Element.prototype.setPointerCapture = vi.fn()
+  })
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'maxTouchPoints')
+  })
+  const setTouchPoints = (count: number) =>
+    Object.defineProperty(navigator, 'maxTouchPoints', { configurable: true, value: count })
+
+  /** Celular: sem mouse e sem a captura dele. */
+  async function exploreOnPhone() {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    Reflect.deleteProperty(Element.prototype, 'requestPointerLock')
+    setTouchPoints(5)
+    await openControls()
+    tap(button('Explorar'))
+  }
+
+  test('sem mouse, entra na vila e explora sem pedir a captura', async () => {
+    await exploreOnPhone()
+    expect(scene.mode).toBe('exploring')
+    expect(touchUI()).not.toBeNull()
+    expect(controls()).toBeNull()
+    expect(scene.visitor?.look.nickname).toBe('Lucas')
+  })
+
+  test('sem mouse e sem toque, a entrada continua indisponível', async () => {
+    vi.stubGlobal('WebGL2RenderingContext', class {})
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    await renderEntrance()
+    expect(enterButton().getAttribute('aria-disabled')).toBe('true')
+  })
+
+  test('o analógico move enquanto o dedo está nele e para na hora em que ele sai', async () => {
+    await exploreOnPhone()
+    tilt(1, 0, -200)
+    expect(scene.input?.intent.forward).toBeCloseTo(1)
+    fireEvent.pointerMove(stick(), finger(1, 200, -200))
+    expect(Math.hypot(scene.input?.intent.forward ?? 0, scene.input?.intent.right ?? 0)).toBeCloseTo(1)
+    // Outro dedo não assume nem solta o analógico.
+    fireEvent.pointerMove(stick(), finger(2, -200, 0))
+    fireEvent.pointerUp(stick(), finger(2))
+    expect(scene.input?.intent.right).toBeGreaterThan(0)
+
+    fireEvent.pointerUp(stick(), finger(1))
+    expect(scene.input?.intent).toEqual(STILL)
+    fireEvent.pointerMove(stick(), finger(1, 200, 0))
+    expect(scene.input?.intent).toEqual(STILL)
+  })
+
+  test.each(['pointerCancel', 'lostPointerCapture'] as const)('%s também solta o analógico', async (event) => {
+    await exploreOnPhone()
+    tilt(1, 200, 0)
+    expect(scene.input?.intent.right).toBeCloseTo(1)
+    fireEvent[event](stick(), finger(1))
+    expect(scene.input?.intent).toEqual(STILL)
+  })
+
+  test('perder o foco ou trocar de aba pausa e solta tudo', async () => {
+    await exploreOnPhone()
+    tilt(1, 200, 0)
+    fireEvent.blur(window)
+    expect([scene.mode, scene.input?.intent]).toEqual(['paused', STILL])
+
+    tap(button('Explorar'))
+    expect(scene.input?.intent).toEqual(STILL)
+    tilt(1, 200, 0)
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+    fireEvent(document, new Event('visibilitychange'))
+    hidden.mockRestore()
+    expect([scene.mode, scene.input?.intent]).toEqual(['paused', STILL])
+  })
+
+  test('andar e girar a câmera funcionam ao mesmo tempo', async () => {
+    await exploreOnPhone()
+    tilt(1, 0, -200)
+    fireEvent.pointerDown(view(), finger(2, 300, 300))
+    fireEvent.pointerMove(view(), finger(2, 340, 280))
+    const look = scene.input?.takeLook()
+    expect(look?.x).toBeGreaterThan(0)
+    expect(look?.y).toBeLessThan(0)
+    expect(scene.input?.intent.forward).toBeCloseTo(1)
+
+    fireEvent.pointerUp(view(), finger(2))
+    fireEvent.pointerMove(view(), finger(2, 400, 280))
+    expect(scene.input?.takeLook().x).toBe(0)
+  })
+
+  test('dois dedos sobre a vila aproximam a câmera', async () => {
+    await exploreOnPhone()
+    fireEvent.pointerDown(view(), finger(1, 100, 100))
+    fireEvent.pointerDown(view(), finger(2, 200, 100))
+    fireEvent.pointerMove(view(), finger(2, 300, 100))
+    expect(scene.input?.takeLook().scroll).toBeLessThan(0)
+  })
+
+  test('Conversar só aparece perto do guia, e a visita vai até o livro e volta sem teclado', async () => {
+    await exploreOnPhone()
+    expect(screen.queryByRole('button', { name: /Conversar/ })).toBeNull()
+    act(() => scene.setNearby?.('nurse'))
+    tilt(1, 0, -200)
+    tap(button('Conversar com a enfermeira'))
+    expect(screen.getByRole('dialog', { name: 'Conversa: Enfermeira' })).toBeTruthy()
+    expect([scene.mode, scene.input?.intent, touchUI()]).toEqual(['talking', STILL, null])
+
+    const advance = () => {
+      // O primeiro toque completa a fala e o segundo avança.
+      const line = screen.getByRole('dialog').textContent
+      const next = () => screen.getByRole('dialog').querySelector<HTMLElement>('[data-ready]')
+      tap(next() ?? document.body)
+      if (screen.queryByRole('dialog', { name: /Conversa/ })?.textContent === line && next()) tap(next() ?? document.body)
+    }
+    for (let i = 0; i < tourLines.length; i++) advance()
+    tap(button('Por enquanto é só'))
+    for (let i = 0; i < farewellLines.length; i++) advance()
+    expect(screen.getByRole('dialog', { name: 'O livro do ClinicAgent' })).toBeTruthy()
+    tap(button('Próximo'))
+    tap(button(/Fechar livro/))
+    expect([scene.mode, screen.queryByRole('dialog')]).toEqual(['exploring', null])
+
+    act(() => scene.setNearby?.(null))
+    expect(screen.queryByRole('button', { name: /Conversar/ })).toBeNull()
+    tap(button('Abrir livro do ClinicAgent'))
+    expect(screen.getByRole('heading', { level: 3 }).textContent).toBe(chapters[1]?.title)
+    expect(scene.mode).toBe('paused')
+  })
+
+  test('o botão responde mesmo se o dedo do analógico sair junto, e ignora quem escorrega para fora dele', async () => {
+    await exploreOnPhone()
+    const target = button('Pausar')
+    fireEvent.touchEnd(target, { changedTouches: [{ target, clientX: 80, clientY: 80 }] })
+    expect(scene.mode).toBe('exploring')
+    const other = { target: stick(), clientX: 80, clientY: 80 }
+    fireEvent.touchEnd(target, { changedTouches: [other, { target, clientX: 0, clientY: 0 }] })
+    expect(scene.mode).toBe('paused')
+  })
+
+  test('Pausar mostra a placa com instruções de toque, e dá para retomar ou voltar à entrada', async () => {
+    await exploreOnPhone()
+    tap(button('Pausar'))
+    expect(scene.mode).toBe('paused')
+    expect(within(controls() ?? document.body).getByText('Analógico')).toBeTruthy()
+    expect(within(controls() ?? document.body).queryByText('Mouse')).toBeNull()
+    tap(button('Explorar'))
+    expect(scene.mode).toBe('exploring')
+    tap(button('Pausar'))
+    tap(button('Voltar à entrada'))
+    expect(scene.mode).toBe('presenting')
+  })
+
+  test('tocar fora da vila pausa, e Esc de um teclado ligado ao aparelho também', async () => {
+    await exploreOnPhone()
+    fireEvent.pointerDown(document.body, finger(3))
+    expect(scene.mode).toBe('paused')
+    tap(button('Explorar'))
+    fireEvent.keyDown(window, { code: 'Escape' })
+    expect(scene.mode).toBe('paused')
+  })
+
+  describe('em aparelhos com mouse e toque', () => {
+    const mouse = { pointerId: 50, pointerType: 'mouse' }
+    beforeEach(() => setTouchPoints(10))
+
+    test('o clique captura o mouse, sem controles na tela', async () => {
+      await openControls()
+      fireEvent.pointerDown(button('Explorar'), mouse)
+      explore()
+      expect(pointer.element).not.toBeNull()
+      expect([scene.mode, touchUI()]).toEqual(['exploring', null])
+      act(() => scene.setNearby?.('nurse'))
+      expect(screen.queryByRole('button', { name: /Conversar/ })).toBeNull()
+    })
+
+    test('o toque explora sem capturar, e as teclas E e L continuam valendo', async () => {
+      await openControls()
+      tap(button('Explorar'))
+      expect(pointer.element).toBeNull()
+      expect(touchUI()).not.toBeNull()
+      act(() => scene.setNearby?.('nurse'))
+      fireEvent.keyDown(window, { code: 'KeyE' })
+      expect(scene.mode).toBe('talking')
+    })
+
+    test('troca de controle no meio da exploração, nos dois sentidos, sem pausar', async () => {
+      await openControls()
+      explore()
+      const captured = pointer.element as HTMLElement
+      fireEvent.pointerDown(captured, finger(1))
+      expect([scene.mode, pointer.element]).toEqual(['exploring', null])
+      expect(touchUI()).not.toBeNull()
+
+      fireEvent.pointerDown(view(), mouse)
+      expect(pointer.element).not.toBeNull()
+      expect([scene.mode, touchUI()]).toEqual(['exploring', null])
+    })
   })
 })

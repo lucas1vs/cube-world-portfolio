@@ -13,26 +13,39 @@ interface GuidedToursOptions {
   resumeExploring: () => void
 }
 
-/** Liga as visitas às teclas da exploração e à captura do mouse. */
+/** Liga as visitas às teclas e aos botões da exploração, e à captura do mouse. */
 export function useGuidedTours({ mode, nearby, releaseMouse, resumeExploring }: GuidedToursOptions) {
   const [tours, dispatch] = useReducer(toursReducer, initialTours)
   const active = activeGuide(tours)
   const book = bookAtHand(tours, nearby)
 
+  const available = mode === 'exploring' && !active
+  const start = useCallback(
+    (guide: GuideId, type: 'talk' | 'openBook') => {
+      dispatch({ guide, action: { type } })
+      releaseMouse()
+    },
+    [releaseMouse],
+  )
+  /** Começa a conversa com o guia ao lado. Sem efeito longe dele. */
+  const talk = useCallback(() => {
+    if (available && nearby) start(nearby, 'talk')
+  }, [available, nearby, start])
+  /** Abre o livro à mão. Sem efeito antes de receber o primeiro. */
+  const read = useCallback(() => {
+    if (available && book) start(book, 'openBook')
+  }, [available, book, start])
+
   useEffect(() => {
-    if (mode !== 'exploring' || active) return
+    if (!available) return
     const interact = (event: KeyboardEvent) => {
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
-      const start = (guide: GuideId, type: 'talk' | 'openBook') => {
-        dispatch({ guide, action: { type } })
-        releaseMouse()
-      }
-      if (event.code === 'KeyE' && nearby) start(nearby, 'talk')
-      if (event.code === 'KeyL' && book) start(book, 'openBook')
+      if (event.code === 'KeyE') talk()
+      if (event.code === 'KeyL') read()
     }
     window.addEventListener('keydown', interact)
     return () => window.removeEventListener('keydown', interact)
-  }, [mode, active, nearby, book, releaseMouse])
+  }, [available, talk, read])
 
   /** Encaminha a escolha do visitante. Quando ela encerra a visita, a exploração continua no mesmo gesto. */
   const act = (action: VisitAction) => {
@@ -46,5 +59,5 @@ export function useGuidedTours({ mode, nearby, releaseMouse, resumeExploring }: 
     for (const guide of GUIDE_IDS) dispatch({ guide, action: { type: 'leave' } })
   }, [])
 
-  return { visits: tours.visits, active, book, act, interrupt }
+  return { visits: tours.visits, active, book, talk, read, act, interrupt }
 }

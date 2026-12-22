@@ -71,8 +71,10 @@ Para mudar a vila de lugar ou acrescentar objetos, comece por `world/layout.ts`.
 
 | Caminho em `src/features/player/` | Responsabilidade |
 | --- | --- |
-| `useExploration.ts` | Modos apresentação, pausa e exploração, ligados à captura do mouse |
-| `playerInput.ts` | Teclado, mouse e rolagem, ouvidos só durante a exploração |
+| `useExploration.ts` | Modos apresentação, pausa e exploração, com o mouse capturado ou por toque |
+| `playerInput.ts` | Teclado, mouse, rolagem e toque reunidos em uma só entrada, lida a cada quadro |
+| `TouchControls.tsx` | Analógico, área da câmera e botões na tela |
+| `touchGestures.ts` | Inclinação do analógico, arraste e pinça |
 | `movement.ts` | Direção, aceleração, rotação e altura do personagem |
 | `collision.ts` | Resolve colisões e limites com círculos e caixas |
 | `orbitCamera.ts` | Câmera orbital: giro, zoom, acompanhamento e obstáculos |
@@ -86,6 +88,8 @@ Para mudar a vila de lugar ou acrescentar objetos, comece por `world/layout.ts`.
 | `walkableWorld.ts` | Contrato entre o personagem e o lugar onde ele está |
 
 Controles: WASD ou setas para caminhar, mouse para olhar, rolagem para aproximar, E para conversar e Esc para pausar.
+
+Em telas de toque: analógico à esquerda para caminhar, arraste para olhar, pinça para aproximar e botões para conversar, abrir o livro e pausar. Em aparelhos com mouse e toque, vale o que foi usado por último.
 
 Para um novo obstáculo bloquear a passagem, inclua a posição em `world/layout.ts` e a medida em `world/explorable.ts`. O controlador não muda.
 
@@ -157,6 +161,7 @@ O conteúdo segue o repositório de cada projeto. Quando um deles mudar, revise 
 - **Trajetos fixos em vez de pathfinding:** os moradores usam a caminhada e as colisões do visitante. Quem encontra alguém à frente espera o caminho abrir.
 - **Vento, água e bandeiras na GPU:** cada planta se inclina no shader, sem custo de CPU. As sombras da vila continuam calculadas uma vez, por isso o balanço das copas é pequeno e os tecidos não projetam sombra.
 - **Um só lugar por vez na visita:** a conversa e o livro são valores do mesmo estado, então não há como aparecerem juntos. Uma ação que não vale no lugar atual é ignorada.
+- **O toque não tem captura:** a exploração começa e para direto. Perder o foco, trocar de aba ou tocar fora da vila pausa e solta o analógico.
 - **A conversa solta o mouse:** as opções funcionam com teclado, mouse e leitor de tela. Ao fechar, a captura volta no mesmo gesto; se o navegador recusar, a placa de pausa permite continuar.
 - **L abre o livro mais à mão:** o do guia ao lado, se ele já o entregou, ou o último lido. Com os dois livros, o aviso na tela diz qual é.
 - **Uma só cena para a escolha e a vila:** o modelo da prévia é o mesmo que depois anda, com a mesma luz e o mesmo contexto de GPU. A entrada só troca de câmera, sem carregar nada.
