@@ -29,6 +29,10 @@ export function ControlsPanel({ captureFailed, onExplore, onLeave }: ControlsPan
         <dt>Rolagem</dt>
         <dd>Aproximar ou afastar</dd>
         <dt>
+          <kbd>E</kbd>
+        </dt>
+        <dd>Conversar com a enfermeira, na clínica</dd>
+        <dt>
           <kbd>Esc</kbd>
         </dt>
         <dd>Pausar e soltar o mouse</dd>

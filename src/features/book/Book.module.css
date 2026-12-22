@@ -1,0 +1,274 @@
+.stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  /* Em janelas muito baixas ou com muito zoom, o livro mantém uma altura legível e a área rola. */
+  grid-template: minmax(26rem, 1fr) / minmax(0, 1fr);
+  overflow-y: auto;
+  place-items: center;
+  padding: 1rem clamp(0.75rem, 3vw, 2rem) 1.5rem;
+  background: rgb(20 40 20 / 0.4);
+  animation: fade 0.2s ease-out;
+}
+
+/* Capa de couro em volta das folhas, com a costura no meio. */
+.book {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(15rem, 2fr) 3fr;
+  width: min(100%, 62rem);
+  height: min(100%, 40rem);
+  padding: 0.75rem;
+  color: var(--ink);
+  background: #8c2f2b;
+  border: 6px solid #5e1c1c;
+  box-shadow:
+    0 10px 0 #3d1111,
+    0 28px 36px rgb(20 30 20 / 0.45);
+  animation: open 0.24s ease-out;
+}
+
+.contents,
+.page {
+  min-height: 0;
+  background: var(--parchment);
+  box-shadow: 0 5px 0 #dcc592;
+}
+
+.contents {
+  padding: 1.75rem 1.5rem 1.25rem;
+  overflow-y: auto;
+  scrollbar-color: var(--wood) transparent;
+  scrollbar-width: thin;
+  background: linear-gradient(to left, rgb(90 54 27 / 0.28), transparent 2rem), var(--parchment);
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  padding: 3.25rem 0 1rem;
+  background: linear-gradient(to right, rgb(90 54 27 / 0.28), transparent 2rem), var(--parchment);
+}
+
+.title {
+  margin: 0 0 1.25rem;
+  font-size: 1.625rem;
+  color: #8c2f2b;
+}
+
+.list {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.list button {
+  display: flex;
+  gap: 0.625rem;
+  align-items: center;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.5rem;
+  font: inherit;
+  line-height: 1.25;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.list button:hover {
+  background: #f0dcae;
+}
+
+.list button[aria-current] {
+  font-weight: 700;
+  background: #ecd49c;
+}
+
+.number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--text-on-wood);
+  background: var(--wood);
+}
+
+.list button[aria-current] .number {
+  background: #8c2f2b;
+}
+
+.text {
+  flex: 1;
+  min-height: 0;
+  padding: 0 2.25rem;
+  overflow-y: auto;
+  scrollbar-color: var(--wood) transparent;
+  scrollbar-width: thin;
+}
+
+.text:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.text h3 {
+  margin: 0 0 1rem;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.text p {
+  max-width: 62ch;
+  margin: 0 0 0.875rem;
+}
+
+.leaf {
+  animation: fade 0.2s ease-out;
+}
+
+.links {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0;
+  margin: 0 0 1rem;
+  list-style: none;
+}
+
+.links a {
+  font-weight: 700;
+  color: #8c2f2b;
+}
+
+.turning {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.875rem 2.25rem 0;
+}
+
+.turning button,
+.close {
+  font: inherit;
+  cursor: pointer;
+  border: 0;
+}
+
+.turning button {
+  min-height: 2.75rem;
+  padding: 0 1.125rem;
+  font-weight: 700;
+  color: var(--text-on-wood);
+  background: var(--wood);
+  box-shadow: 0 4px 0 var(--wood-deep);
+}
+
+.turning button[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.close {
+  position: absolute;
+  top: 1.25rem;
+  right: 1.5rem;
+  min-height: 2rem;
+  padding: 0 0.375rem;
+  font-size: 0.9375rem;
+  color: var(--wood-dark);
+  background: none;
+}
+
+.close:hover {
+  text-decoration: underline;
+}
+
+.close kbd {
+  padding: 0.0625rem 0.375rem;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--text-on-wood);
+  background: var(--wood-dark);
+}
+
+.book button:focus-visible,
+.links a:focus-visible {
+  outline: 3px solid #fff;
+  box-shadow: 0 0 0 6px #14251b;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes open {
+  from {
+    transform: scaleX(0.9);
+  }
+}
+
+/* Em telas estreitas, uma página só: o sumário vira uma fileira de marcadores. */
+@media (max-width: 52rem) {
+  .book {
+    grid-template-rows: auto 1fr;
+    grid-template-columns: 1fr;
+  }
+
+  .contents {
+    padding: 3rem 1rem 0.5rem;
+    background: var(--parchment);
+    box-shadow: none;
+  }
+
+  .title {
+    margin-bottom: 0.625rem;
+    font-size: 1.25rem;
+  }
+
+  .list {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .list button {
+    padding: 0.25rem;
+  }
+
+  .name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .page {
+    padding-top: 0.75rem;
+    background: var(--parchment);
+  }
+
+  .text,
+  .turning {
+    padding-inline: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage,
+  .book,
+  .leaf {
+    animation: none;
+  }
+}

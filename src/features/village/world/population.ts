@@ -14,6 +14,7 @@ export interface Population {
   residents: readonly Resident[]
   /** Todos os corpos, com o do visitante. São sempre os mesmos objetos, só a posição muda. */
   bodies: readonly Circle[]
+  visitor: Readonly<Circle>
   moveVisitor: (x: number, z: number) => void
   /** A vila como o visitante a percebe, com os moradores. */
   visitorWorld: WalkableWorld
@@ -31,6 +32,7 @@ export function populate(plans: readonly NpcPlan[], village: WalkableWorld): Pop
   return {
     residents: states.map(({ plan, state }) => ({ plan, state, world: without(state.body) })),
     bodies,
+    visitor,
     moveVisitor(x, z) {
       visitor.x = x
       visitor.z = z

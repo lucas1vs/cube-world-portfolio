@@ -1,6 +1,6 @@
 import { playerSpeed } from '../player/movement.ts'
 import { smoothstep } from '../village/world/noise.ts'
-import { CADENCE, type NpcAction, type NpcState } from './behavior.ts'
+import { ACTION_FADE, CADENCE, type NpcAction, type NpcState } from './behavior.ts'
 import type { NpcPart } from './models.ts'
 
 /** Deslocamento de uma parte em relação ao lugar de repouso. `z` negativo é para a frente. */
@@ -37,7 +37,7 @@ const footLift = (stride: number) => Math.max(0, -Math.sin(stride))
 
 /** Quanto do gesto aparece: entra e sai aos poucos, então nunca há um salto entre duas ações. */
 export const actionWeight = ({ phase, elapsed, duration }: Pick<NpcState, 'phase' | 'elapsed' | 'duration'>) =>
-  phase === 'act' ? smoothstep(0, 0.7, elapsed) * smoothstep(duration, duration - 0.7, elapsed) : 0
+  phase === 'act' ? smoothstep(0, ACTION_FADE, elapsed) * smoothstep(duration, duration - ACTION_FADE, elapsed) : 0
 
 /** Cada gesto soma ao repouso, na proporção de `w`. `t` conta desde o começo do gesto. */
 const ACTIONS: Record<NpcAction, (pose: Pose, t: number, w: number) => void> = {

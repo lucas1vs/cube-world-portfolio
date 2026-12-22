@@ -42,6 +42,27 @@ describe('quem fica no lugar', () => {
     expect([npc.x, npc.z, npc.heading]).toEqual([0, 0, 1])
   })
 
+  test('conversando, encerra o gesto, olha para o visitante e depois volta para a posição de sempre', () => {
+    const npc = createNpc(keeper, 0, field)
+    const visitor: Circle = { x: 2, z: 0, radius: 0.5 }
+    const talk = (seconds: number, listener?: Circle) => {
+      for (let i = 0; i < seconds / FRAME; i++) {
+        const before = npc.heading
+        stepNpc(npc, keeper, FRAME, field, [], listener)
+        expect(Math.abs(npc.heading - before)).toBeLessThan(0.1)
+      }
+    }
+    runUntil(npc, keeper, () => npc.phase === 'act' && npc.elapsed > 1)
+    talk(1, visitor)
+    expect(npc.phase).toBe('rest')
+    talk(12, visitor)
+    expect(npc.phase).toBe('rest')
+    expect(npc.heading).toBeCloseTo(-Math.PI / 2, 2)
+    expect([npc.x, npc.z]).toEqual([0, 0])
+    talk(3)
+    expect(npc.heading).toBeCloseTo(keeper.heading, 2)
+  })
+
   test('dois moradores com o mesmo plano não agem no mesmo instante', () => {
     const [a, b] = [createNpc(keeper, 0, field), createNpc(keeper, 1, field)]
     runUntil(a, keeper, () => a.phase === 'act')

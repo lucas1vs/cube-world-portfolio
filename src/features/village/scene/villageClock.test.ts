@@ -5,14 +5,16 @@ import { populate } from '../world/population.ts'
 import { RESIDENTS } from '../world/residents.ts'
 import { VillageClock } from './villageClock.ts'
 
-test('só anda durante a exploração', () => {
+test('anda durante a exploração e as conversas', () => {
   const clock = new VillageClock()
   clock.advance('presenting', 0.016)
   expect([clock.delta, clock.time.value]).toEqual([0, 0])
   clock.advance('exploring', 0.016)
   expect([clock.delta, clock.time.value]).toEqual([0.016, 0.016])
+  clock.advance('talking', 0.016)
+  expect([clock.delta, clock.time.value]).toEqual([0.016, 0.032])
   clock.advance('paused', 0.016)
-  expect([clock.delta, clock.time.value]).toEqual([0, 0.016])
+  expect([clock.delta, clock.time.value]).toEqual([0, 0.032])
 })
 
 test('ao retomar, o tempo da pausa não vira um salto', () => {
