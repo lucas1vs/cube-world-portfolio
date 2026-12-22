@@ -17,17 +17,23 @@ function distanceTo(obstacle: Obstacle, x: number, z: number) {
 }
 const clearance = (x: number, z: number) => Math.min(...villageWorld.obstacles.map((obstacle) => distanceTo(obstacle, x, z)))
 
-/** Pontos a cada 10 cm do trajeto fechado, ou só o lugar de quem não anda. */
+/** Pontos a cada 10 cm em linha reta, sem o ponto final. */
+function segment(from: NpcPlan['at'], to: NpcPlan['at']) {
+  const steps = Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) / 0.1)
+  return Array.from({ length: steps }, (_, step) => [
+    from[0] + ((to[0] - from[0]) * step) / steps,
+    from[1] + ((to[1] - from[1]) * step) / steps,
+  ] as const)
+}
+
+/**
+ * Tudo por onde o morador passa: do lugar inicial ao primeiro ponto e depois o trajeto fechado.
+ * O primeiro trecho é percorrido uma única vez e não precisa coincidir com nenhum outro.
+ */
 function track({ at, route }: NpcPlan) {
-  if (!route) return [at]
-  return route.flatMap(({ at: from }, i) => {
-    const to = route[(i + 1) % route.length]?.at ?? from
-    const steps = Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) / 0.1)
-    return Array.from({ length: steps }, (_, step) => [
-      from[0] + ((to[0] - from[0]) * step) / steps,
-      from[1] + ((to[1] - from[1]) * step) / steps,
-    ] as const)
-  })
+  const first = route?.[0]
+  if (!route || !first) return [at]
+  return [at, ...segment(at, first.at), ...route.flatMap((from, i) => segment(from.at, (route[i + 1] ?? first).at))]
 }
 
 test('são cinco moradores diferentes, um para cada modelo, e dois deles andam', () => {
@@ -40,6 +46,13 @@ test.each(RESIDENTS)('o lugar e o trajeto têm folga e ficam na área exploráve
     expect(clearance(x, z), `em ${x}, ${z}`).toBeGreaterThan(NPC_RADIUS + 0.1)
     expect(clearingReach(x, z)).toBeLessThan(EXPLORABLE_REACH)
   }
+})
+
+test('a verificação inclui a caminhada do lugar inicial até o primeiro ponto', () => {
+  const plan: NpcPlan = { id: 'explorer', at: [0, 9], heading: 0, actions: ['survey'], route: [{ at: [0, 0] }, { at: [4, 0] }] }
+  const points = track(plan)
+  expect(points[0]).toEqual([0, 9])
+  for (const z of [7, 5, 3, 1]) expect(points.some(([x, pointZ]) => x === 0 && Math.abs(pointZ - z) < 0.1)).toBe(true)
 })
 
 test('os trajetos não se cruzam nem passam por quem está parado ou pelo ponto de chegada', () => {
