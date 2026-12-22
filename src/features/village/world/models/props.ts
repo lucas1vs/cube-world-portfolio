@@ -122,31 +122,30 @@ function carveText(grid: VoxelGrid, text: string, x: number, y: number, z: numbe
 
 /** Portal de entrada: pilares de tronco sobre pedra e, no alto, a placa com o nome do mundo sob um telhado. */
 export function buildGate(): BufferGeometry {
-  const grid = new VoxelGrid(112, 64, 16)
+  const grid = new VoxelGrid(114, 64, 16)
   const log = (x: number, y: number, z: number) => ((x + z) % 4 === 0 || y % 11 === 0 ? woodDark : wood)
-  for (const x of [8, 98]) {
-    grid.box(x - 2, 0, 2, 10, 4, 12, bricks(4, 2, stone, stoneDark, stoneLight))
-    grid.box(x - 1, 4, 3, 8, 2, 10, stoneLight)
-    grid.box(x, 6, 5, 6, 44, 6, log)
-    grid.box(x - 1, 34, 4, 8, 2, 8, woodDark)
+  for (const x of [6, 102]) {
+    grid.box(x - 1, 0, 3, 8, 5, 10, bricks(4, 2, stone, stoneDark, stoneLight))
+    grid.box(x, 5, 5, 6, 53, 6, log)
+    grid.box(x - 1, 37, 4, 8, 2, 8, woodDark)
     // Lanterna de cada pilar.
-    grid.box(x + 1, 26, 11, 4, 1, 4, ironDark)
-    grid.box(x + 1, 21, 11, 4, 5, 4, lantern)
-    grid.box(x + 1, 20, 11, 4, 1, 4, ironDark)
+    grid.box(x + 1, 28, 11, 4, 1, 4, ironDark)
+    grid.box(x + 1, 23, 11, 4, 5, 4, lantern)
+    grid.box(x + 1, 22, 11, 4, 1, 4, ironDark)
   }
   // Mãos-francesas entre os pilares e a placa.
   for (let i = 0; i < 6; i++) {
-    grid.box(14 + i, 37 + i, 7, 2, 2, 2, woodDark)
-    grid.box(96 - i, 37 + i, 7, 2, 2, 2, woodDark)
+    grid.box(12 + i, 42 + i, 7, 2, 2, 2, woodDark)
+    grid.box(100 - i, 42 + i, 7, 2, 2, 2, woodDark)
   }
 
-  grid.box(12, 43, 7, 88, 9, 3, (_, y) => (y % 3 === 1 ? wood : woodLight))
-  for (const y of [43, 51]) grid.box(12, y, 7, 88, 1, 4, woodDark)
-  carveText(grid, 'CUBE WORLD', 37, 45, 10, 0xffe9a8)
+  grid.box(10, 48, 7, 94, 9, 3, (_, y) => (y % 3 === 1 ? wood : woodLight))
+  for (const y of [48, 56]) grid.box(10, y, 7, 94, 1, 4, woodDark)
+  carveText(grid, 'CUBE WORLD', 38, 50, 10, 0xffe9a8)
 
-  for (let step = 0; step < 6; step++)
-    grid.box(1 + step * 2, 52 + step, 2 + step, 110 - step * 4, 1, 12 - step * 2, step % 2 ? 0xd9553d : 0xe8694a)
-  grid.box(12, 58, 7, 88, 1, 2, 0xb8402f)
+  for (let step = 0; step < 4; step++)
+    grid.box(6 + step * 2, 57 + step, 3 + step, 102 - step * 4, 1, 10 - step * 2, step % 2 ? 0xd9553d : 0xe8694a)
+  grid.box(13, 61, 7, 88, 1, 2, 0xb8402f)
   return buildVoxelGeometry(grid, { voxelSize: 0.17, sunken: 1 })
 }
 

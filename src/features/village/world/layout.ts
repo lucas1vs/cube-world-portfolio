@@ -60,7 +60,7 @@ export const BUILDINGS: readonly BuildingSite[] = [
   { id: 'gym', projectId: 'fitness', at: [15, -7], halfSize: [9.5, 7] },
 ]
 
-export const GATE: Point = [0, 25]
+export const GATE: Point = [0, 24]
 
 /** Áreas em que a vegetação espalhada não entra. */
 export const CLEARING = { at: [0, -8] as Point, radiusX: 31, radiusZ: 33 }
@@ -150,13 +150,13 @@ export const FOUNTAIN: Placement = { at: PLAZA.at }
 
 export const SIGNPOST: Placement = { at: [4.3, 5.4] }
 
-export const BARRELS: readonly Placement[] = [{ at: [-9.7, 23.9] }, { at: [-10.6, 23.3], scale: 0.85 }]
-export const CRATES: readonly Placement[] = [{ at: [9.8, 23.8] }, { at: [10.9, 23.4], scale: 0.8, turns: 1 }]
+export const BARRELS: readonly Placement[] = [{ at: [-10.3, 23] }, { at: [-11.2, 22.4], scale: 0.85 }]
+export const CRATES: readonly Placement[] = [{ at: [10.4, 22.9] }, { at: [11.5, 22.5], scale: 0.8, turns: 1 }]
 
 /** Trechos de cerca, de ponta a ponta e sempre retos em x ou z. */
 export const FENCES: readonly (readonly [Point, Point])[] = [
-  [[-22, 25], [-10, 25]],
-  [[10, 25], [22, 25]],
-  [[-22, 25], [-22, 15]],
-  [[22, 25], [22, 15]],
+  [[-22, 24], [-10, 24]],
+  [[10, 24], [22, 24]],
+  [[-22, 24], [-22, 14]],
+  [[22, 24], [22, 14]],
 ]

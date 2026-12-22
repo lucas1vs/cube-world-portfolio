@@ -13,7 +13,7 @@ const base = bricks(4, 2, palette.stone, palette.stoneLight, palette.stoneDark)
 
 /** Clínica: casa clara de telhado turquesa, com ala de entrada, cruz verde e torre com lanterna. */
 export function buildClinic(): BufferGeometry {
-  const grid = new VoxelGrid(64, 62, 46)
+  const grid = new VoxelGrid(64, 54, 46)
 
   // Salão principal, com vigas aparentes.
   grid.box(5, 0, 8, 46, 5, 24, base)
@@ -46,14 +46,15 @@ export function buildClinic(): BufferGeometry {
 
   // Torre redonda com lanterna, que marca a clínica de longe.
   grid.cylinder(53, 0, 27, 7, 5, base)
-  grid.cylinder(53, 5, 27, 6, 29, wall)
-  for (const y of [5, 21, 33]) grid.cylinder(53, y, 27, 6.6, 1, beam)
-  frontWindow(grid, { x: 51, y: 10, z: 34, w: 5, h: 7, frame: beam })
-  frontWindow(grid, { x: 51, y: 24, z: 34, w: 5, h: 7, frame: beam })
-  for (let y = 0; y < 17; y++) grid.cylinder(53, 34 + y, 27, 8.4 * (1 - y / 17) ** 0.85 + 0.3, 1, roof)
-  grid.box(53, 50, 27, 1, 3, 1, palette.gold)
-  grid.box(52, 53, 27, 3, 9, 2, cross)
-  grid.box(49, 56, 27, 9, 3, 2, cross)
+  grid.cylinder(53, 5, 27, 6, 25, wall)
+  for (const y of [5, 19, 29]) grid.cylinder(53, y, 27, 6.6, 1, beam)
+  frontWindow(grid, { x: 51, y: 9, z: 34, w: 5, h: 7, frame: beam })
+  frontWindow(grid, { x: 51, y: 21, z: 34, w: 5, h: 7, frame: beam })
+  for (let y = 0; y < 14; y++) grid.cylinder(53, 30 + y, 27, 8.4 * (1 - y / 14) ** 0.85 + 0.3, 1, roof)
+  // Cruz verde na ponta, visível de qualquer lado da vila.
+  grid.box(53, 43, 27, 1, 3, 1, palette.gold)
+  grid.box(52, 46, 27, 3, 7, 2, cross)
+  grid.box(50, 48, 27, 7, 3, 2, cross)
 
   // Chaminé de pedra.
   grid.box(12, 24, 14, 5, 15, 5, bricks(3, 2, palette.stone, palette.stoneDark, palette.stoneLight))

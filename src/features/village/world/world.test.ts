@@ -1,10 +1,11 @@
-import { Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three'
+import { Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Vector3, type BufferGeometry } from 'three'
 import { expect, test } from 'vitest'
 import { projects } from '../../../content/projects.ts'
 import { buildTerrain } from './buildTerrain.ts'
-import { CAMERA, cameraPose, villageFov } from './camera.ts'
+import { CAMERA, cameraPose, frameEntrance, signCoverage } from './camera.ts'
 import { distanceToRoad, distanceToWalkway, GROUND_BLOCK, groundHeight } from './ground.ts'
-import { BUILDINGS, GATE, PATHS, ROAD, SPAWN, TREES, WORLD } from './layout.ts'
+import { BUILDINGS, GATE, PATHS, ROAD, SPAWN, TREES, WORLD, type Point } from './layout.ts'
+import { buildBank } from './models/bank.ts'
 import { buildClinic } from './models/clinic.ts'
 import { buildGym } from './models/gym.ts'
 import { buildGate } from './models/props.ts'
@@ -84,29 +85,65 @@ test('a câmera acompanha a direção do alvo', () => {
   expect(position[2]).toBeCloseTo(5)
 })
 
-test('da entrada, o portal não encobre a clínica nem a academia, e as duas cabem na largura', () => {
-  const ground = groundHeight(...SPAWN.at)
-  const eye = new Vector3(...cameraPose([SPAWN.at[0], ground, SPAWN.at[1]], SPAWN.heading).position)
+/** Posições dos vértices de um modelo já colocado no mundo. */
+function worldVertices(geometry: BufferGeometry, at: Point): Vector3[] {
+  const position = geometry.getAttribute('position')
+  const base = new Vector3(at[0], groundHeight(...at), at[1])
+  return Array.from({ length: position.count }, (_, i) => new Vector3().fromBufferAttribute(position, i).add(base))
+}
+
+const entrance = cameraPose([SPAWN.at[0], groundHeight(...SPAWN.at), SPAWN.at[1]], SPAWN.heading)
+
+test.each([
+  ['clinic', buildClinic],
+  ['bank', buildBank],
+  ['gym', buildGym],
+] as const)('da entrada, o portal não encobre nenhuma parte de: %s', (id, build) => {
+  const site = BUILDINGS.find((building) => building.id === id)
+  if (!site) throw new Error(`Construção ${id} não encontrada.`)
+  const eye = new Vector3(...entrance.position)
   const gate = new Mesh(buildGate(), new MeshBasicMaterial())
   gate.position.set(GATE[0], groundHeight(...GATE), GATE[1])
   gate.updateMatrixWorld()
 
-  for (const [id, build] of [['clinic', buildClinic], ['gym', buildGym]] as const) {
-    const site = BUILDINGS.find((building) => building.id === id)
-    if (!site) throw new Error(`Construção ${id} não encontrada.`)
-    const base = new Vector3(site.at[0], groundHeight(...site.at), site.at[1])
-    const position = build().getAttribute('position')
-    // Uma amostra dos vértices basta para cobrir o contorno e custa pouco.
-    for (let i = 0; i < position.count; i += 25) {
-      const direction = new Vector3().fromBufferAttribute(position, i).add(base).sub(eye)
-      expect(Math.abs(direction.x / direction.z)).toBeLessThan(CAMERA.villageHalfWidth)
-      if (position.getY(i) > 12) continue // A ponta da torre passa por trás da placa do portal.
-      expect(new Raycaster(eye, direction.normalize()).intersectObject(gate)).toHaveLength(0)
-    }
+  // Todos os vértices entram. Os que caem no mesmo ponto da tela dividem um único raio.
+  const directions = new Map<string, Vector3>()
+  for (const vertex of worldVertices(build(), site.at)) {
+    const direction = vertex.sub(eye)
+    const [x, y] = [direction.x / -direction.z, direction.y / -direction.z]
+    directions.set(`${Math.round(x * 400)},${Math.round(y * 400)}`, direction.normalize())
   }
+  expect(directions.size).toBeGreaterThan(500)
+
+  const hidden = [...directions.values()].filter((ray) => new Raycaster(eye, ray).intersectObject(gate).length > 0)
+  expect(hidden).toHaveLength(0)
 })
 
-test('a abertura da câmera só aumenta quando a tela é estreita para a vila', () => {
-  expect(villageFov(600, 800)).toBe(CAMERA.fov)
-  expect(villageFov(800, 350)).toBeGreaterThan(CAMERA.fov)
+/** Tamanhos do canvas em celulares, tablets, notebooks e monitores. */
+test.each([
+  [320, 272],
+  [390, 272],
+  [768, 346],
+  [1023, 432],
+  [1024, 716],
+  [1280, 668],
+  [1366, 716],
+  [1440, 848],
+  [1920, 960],
+  [2560, 960],
+])('em %i x %i, o portal inteiro aparece ao lado da placa de apresentação', (width, height) => {
+  const { fov, shiftX } = frameEntrance(width, height)
+  const camera = new PerspectiveCamera(fov, width / height, CAMERA.near, CAMERA.far)
+  camera.position.set(...entrance.position)
+  camera.lookAt(...entrance.lookAt)
+  camera.setViewOffset(width, height, -shiftX, 0, width, height)
+  camera.updateMatrixWorld()
+
+  const screen = worldVertices(buildGate(), GATE).map((vertex) => vertex.project(camera))
+  const xs = screen.map(({ x }) => ((x + 1) / 2) * width)
+  const ys = screen.map(({ y }) => ((1 - y) / 2) * height)
+  expect(Math.min(...xs)).toBeGreaterThan(signCoverage(width))
+  expect(Math.max(...xs)).toBeLessThan(width)
+  expect(Math.min(...ys)).toBeGreaterThan(0)
+  expect(Math.max(...ys)).toBeLessThan(height)
 })

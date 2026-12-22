@@ -7,10 +7,11 @@
   background: #7fd04a;
 }
 
+/* A margem e a largura da placa também estão em `signCoverage`, que enquadra a cena ao lado dela. */
 /* Placa de madeira: tábuas horizontais e moldura em degraus, como os blocos da vila. */
 .sign {
   position: relative;
-  width: clamp(20rem, 27vw, 25rem);
+  width: clamp(19rem, 27vw, 25rem);
   padding: 1.5rem 1.5rem 1.25rem;
   color: var(--text-on-wood);
   background:
