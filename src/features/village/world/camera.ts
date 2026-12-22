@@ -3,7 +3,7 @@ import type { Vec3 } from '../voxel/quads.ts'
 /** Câmera em terceira pessoa: atrás do alvo, um pouco acima e levemente inclinada para baixo. */
 export const CAMERA = {
   fov: 63,
-  near: 0.5,
+  near: 0.2,
   far: 260,
   distance: 8,
   height: 4.4,

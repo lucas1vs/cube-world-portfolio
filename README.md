@@ -45,7 +45,7 @@ O código fica em `src/`, separado por responsabilidade. As pastas são criadas 
 | `shared/` | Componentes usados por mais de uma funcionalidade |
 | `test/` | Configuração dos testes |
 
-Já existem `village/` (tela de entrada e vila 3D), `character-select/` (espaço reservado) e `quick-access/` (menu, projetos, sobre e contato). As demais pastas de `features/`, como `player/` e `dialogue/`, chegam com as próximas etapas.
+Já existem `village/` (tela de entrada e vila 3D), `player/` (personagem, controles e câmera), `character-select/` (espaço reservado) e `quick-access/` (menu, projetos, sobre e contato). As demais pastas de `features/`, como `dialogue/`, chegam com as próximas etapas.
 
 ### Vila 3D
 
@@ -55,11 +55,31 @@ Já existem `village/` (tela de entrada e vila 3D), `character-select/` (espaço
 | `scene/` | Componentes React Three Fiber: terreno, construções, vegetação, decoração, atmosfera e câmera |
 | `world/layout.ts` | Planta da vila: posição de tudo, estrada, caminhos e ponto de entrada (`SPAWN`) |
 | `world/ground.ts` | Altura e cor do chão em qualquer ponto (`groundHeight`) |
-| `world/camera.ts` | Câmera em terceira pessoa a partir de um alvo e o enquadramento da entrada ao lado da placa |
+| `world/camera.ts` | Enquadramento da apresentação, ao lado da placa |
+| `world/explorable.ts` | O que bloqueia o personagem e a câmera, onde se pisa e o limite da área explorável |
+| `world/footprints.ts` | Volumes simplificados das três construções |
 | `world/models/` | Modelos em voxels: construções, árvores, plantas e objetos |
 | `voxel/` | Converte blocos em malhas, sem depender da vila |
 
 Para mudar a vila de lugar ou acrescentar objetos, comece por `world/layout.ts`. `world/` e `voxel/` não usam React, então podem ser testados sem GPU.
+
+### Personagem e exploração
+
+| Caminho em `src/features/player/` | Responsabilidade |
+| --- | --- |
+| `useExploration.ts` | Modos apresentação, pausa e exploração, ligados à captura do mouse |
+| `playerInput.ts` | Teclado, mouse e rolagem, ouvidos só durante a exploração |
+| `movement.ts` | Direção, aceleração, rotação e altura do personagem |
+| `collision.ts` | Resolve colisões e limites com círculos e caixas |
+| `orbitCamera.ts` | Câmera orbital: giro, zoom, acompanhamento e obstáculos |
+| `cameraRig.ts` | Aplica a órbita à câmera e faz a passagem a partir da apresentação |
+| `Player.tsx` | Coordena tudo em um único ponto de cada quadro |
+| `adventurers.ts`, `Adventurer.tsx` | Modelos dos personagens e sua representação na cena |
+| `walkableWorld.ts` | Contrato entre o personagem e o lugar onde ele está |
+
+Controles: WASD ou setas para caminhar, mouse para olhar, rolagem para aproximar e Esc para pausar.
+
+Para um novo obstáculo bloquear a passagem, inclua a posição em `world/layout.ts` e a medida em `world/explorable.ts`. O controlador não muda. Um novo personagem é uma entrada em `ADVENTURERS`.
 
 ## Decisões técnicas
 
@@ -70,4 +90,10 @@ Para mudar a vila de lugar ou acrescentar objetos, comece por `world/layout.ts`.
 - **Three.js com React Three Fiber, sem Drei:** nada na cena atual precisa dos utilitários do Drei.
 - **Modelos gerados por código:** não há arquivos 3D para baixar. Só as faces visíveis viram malha, faces iguais são unidas e a sombra dos cantos já vem na cor dos vértices.
 - **Um material e cópias instanciadas:** árvores, flores e objetos repetidos usam uma chamada de GPU por modelo. A mata do fundo usa versões mais simples das árvores.
-- **Desenho sob demanda:** a cena ainda é parada, então só é redesenhada quando a janela muda, e a sombra é calculada uma vez. A etapa de movimentação precisa trocar `frameloop` e voltar a atualizar a sombra em `VillageCanvas.tsx`.
+- **Desenho sob demanda:** a cena só é redesenhada quando algo muda. Durante a exploração, o personagem pede cada quadro; em pausa, a GPU descansa.
+- **Sombra da vila calculada uma vez:** o personagem usa uma sombra simples no chão, em vez de redesenhar a vila inteira no mapa de sombra a cada quadro.
+- **Sem motor de física:** o personagem é um círculo e os obstáculos são círculos e caixas. Isso cobre uma vila plana sem pulo nem objetos soltos.
+- **Movimento sem estado do React:** posição e câmera ficam em referências e são atualizadas em `useFrame`.
+- **A câmera contorna em vez de só encurtar:** sem espaço atrás do personagem, ela desvia para o lado livre da parede (`swing`) ou sobe diante de uma encosta (`raise`), e volta ao ângulo do mouse quando o caminho abre. O encurtamento fica como garantia de que ela nunca atravessa uma parede.
+- **Construções reconhecíveis pela silhueta:** a clínica é baixa com um farol de cruz, o banco é um templo com cúpula e a academia é um haltere deitado. Letreiros e cores só reforçam a forma.
+- **Folhagem que some perto da câmera:** as árvores se dissolvem em pontilhado a poucos metros, então a câmera pode passar por dentro das copas.

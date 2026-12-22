@@ -10,10 +10,10 @@ test('apresenta o portfólio na entrada da vila', () => {
   expect(screen.getByRole('img', { name: /entrada da vila/ })).toBeTruthy()
 })
 
-test('avisa que a exploração 3D ainda não está disponível', () => {
+test('sem suporte a 3D e mouse, o botão de entrar fica indisponível e explica o motivo', () => {
   render(<App />)
 
-  const enter = screen.getByRole('button', { name: 'Entrar na vila', description: /próxima etapa/ })
+  const enter = screen.getByRole('button', { name: 'Entrar na vila', description: /computador com teclado e mouse/ })
   expect(enter.getAttribute('aria-disabled')).toBe('true')
 })
 

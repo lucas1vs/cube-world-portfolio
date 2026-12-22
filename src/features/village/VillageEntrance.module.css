@@ -62,10 +62,20 @@
   font-size: 1.125rem;
   font-weight: 700;
   color: var(--ink);
+  cursor: pointer;
+  background: var(--gold);
+  border: 0;
+  box-shadow: 0 6px 0 var(--gold-dark);
+}
+
+.enter[aria-disabled='true'] {
   cursor: not-allowed;
   background: var(--stone);
-  border: 0;
   box-shadow: 0 6px 0 var(--stone-dark);
+}
+
+.enter:focus-visible {
+  box-shadow: 0 0 0 6px #14251b;
 }
 
 .enter svg {
@@ -91,4 +101,11 @@
     margin-inline: auto;
     padding: 1.5rem 1.25rem;
   }
+}
+
+/* Explorando, a vila ocupa toda a tela abaixo do acesso rápido. */
+.entrance[data-exploring='true'] {
+  display: grid;
+  min-height: calc(100svh - var(--header-height));
+  padding-block: 1rem;
 }

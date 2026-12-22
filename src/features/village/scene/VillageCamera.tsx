@@ -5,7 +5,7 @@ import { cameraPose, frameEntrance } from '../world/camera.ts'
 import { groundHeight } from '../world/ground.ts'
 import { SPAWN } from '../world/layout.ts'
 
-/** Posiciona a câmera atrás do ponto de entrada. Nesta etapa ela fica parada. */
+/** Enquadra a vila atrás do ponto de entrada. Fica na cena só durante a apresentação. */
 export function VillageCamera() {
   const get = useThree((state) => state.get)
   const { width, height } = useThree((state) => state.size)
