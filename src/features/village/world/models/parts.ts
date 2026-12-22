@@ -94,3 +94,49 @@ export function planter(grid: VoxelGrid, x: number, y: number, z: number, w: num
   grid.box(x, y + 2, z, w, 1, 2, speckle(palette.leaf[1], palette.leaf[2], palette.leaf[3]))
   for (let i = 0; i < w; i += 2) grid.set(x + i, y + 3, z + (i % 4 === 0 ? 0 : 1), petal)
 }
+
+interface RoundedBox {
+  x: number
+  y: number
+  z: number
+  w: number
+  h: number
+  d: number
+  radius: number
+  paint: Paint
+}
+
+/** Bloco com os cantos verticais arredondados. */
+export function roundedBox(grid: VoxelGrid, { x, y, z, w, h, d, radius, paint }: RoundedBox) {
+  for (let i = 0; i < w; i++)
+    for (let k = 0; k < d; k++) {
+      // Distância até o centro do canto; zero em toda a parte reta.
+      const outX = Math.max(radius - i - 0.5, i + 0.5 - (w - radius), 0)
+      const outZ = Math.max(radius - k - 0.5, k + 0.5 - (d - radius), 0)
+      if (Math.hypot(outX, outZ) <= radius) grid.box(x + i, y, z + k, 1, h, 1, paint)
+    }
+}
+
+/** Disco em pé com o eixo em x, como uma anilha. O que fica abaixo de y = 0 é cortado pelo chão. */
+export function plate(grid: VoxelGrid, x: number, cy: number, cz: number, radius: number, w: number, paint: Paint) {
+  for (let y = Math.max(0, Math.floor(cy - radius)); y <= cy + radius; y++)
+    for (let z = Math.floor(cz - radius); z <= cz + radius; z++)
+      if (Math.hypot(y - cy, z - cz) <= radius) grid.box(x, y, z, w, 1, 1, paint)
+}
+
+/** Moeda de frente para a praça: borda dupla e um cifrão em relevo. `z` é a camada da face. */
+export function coin(grid: VoxelGrid, cx: number, cy: number, z: number, radius: number, thickness: number, tones: { face: number; rim: number }) {
+  for (let x = Math.floor(cx - radius); x <= cx + radius; x++)
+    for (let y = Math.floor(cy - radius); y <= cy + radius; y++) {
+      const distance = Math.hypot(x - cx, y - cy)
+      if (distance > radius) continue
+      const rim = distance > radius - 1.6
+      grid.box(x, y, z - thickness + 1, 1, 1, thickness, rim ? tones.rim : tones.face)
+    }
+  const symbol = ['..#..', '.####', '#.#..', '.###.', '..#.#', '####.', '..#..']
+  symbol.forEach((row, line) =>
+    [...row].forEach((dot, i) => {
+      if (dot === '#') grid.set(Math.round(cx) - 2 + i, Math.round(cy) + 3 - line, z + 1, tones.rim)
+    }),
+  )
+}

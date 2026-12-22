@@ -2,11 +2,12 @@ import type { BufferGeometry } from 'three'
 import { describe, expect, test } from 'vitest'
 import { moveWithCollisions } from '../../player/collision.ts'
 import { createPlayer, PLAYER, stepPlayer, supportHeight } from '../../player/movement.ts'
-import { createOrbit, orbitPosition, rotateOrbit, stepOrbit } from '../../player/orbitCamera.ts'
+import { createOrbit, ORBIT, orbitPosition, rotateOrbit, stepOrbit, viewYaw } from '../../player/orbitCamera.ts'
 import type { Obstacle } from '../../player/walkableWorld.ts'
 import { EXPLORABLE_REACH, villageWorld } from './explorable.ts'
-import { clearingReach, groundHeight } from './ground.ts'
-import { BUILDINGS, SPAWN, type BuildingId } from './layout.ts'
+import { BUILDING_SUNKEN, BUILDING_VOXEL } from './footprints.ts'
+import { clearingReach, distanceToWalkway, groundHeight } from './ground.ts'
+import { BUILDINGS, PLAZA, SPAWN, type BuildingId, type BuildingSite } from './layout.ts'
 import { buildBank } from './models/bank.ts'
 import { buildClinic } from './models/clinic.ts'
 import { buildGym } from './models/gym.ts'
@@ -91,6 +92,62 @@ test.each(BUILDINGS)('os volumes da câmera cobrem paredes e telhado de: $id', (
   expect(outside / checked).toBeLessThan(0.02)
 })
 
+test.each(BUILDINGS)('cabe no terreno reservado e não invade caminhos: $id', ({ id, at, halfSize }) => {
+  const position = MODELS[id]().getAttribute('position')
+  const base = groundHeight(...at)
+  let blocking = 0
+  for (let i = 0; i < position.count; i++) {
+    const [x, y, z] = [position.getX(i) + at[0], position.getY(i) + base, position.getZ(i) + at[1]]
+    expect(Math.abs(position.getX(i))).toBeLessThanOrEqual(halfSize[0] + 0.01)
+    expect(Math.abs(position.getZ(i))).toBeLessThanOrEqual(halfSize[1] + 0.01)
+    // Só o piso da entrada pode encostar no caminho, que termina nele. A praça é larga e fica de fora.
+    const inPlaza = Math.hypot(x - PLAZA.at[0], z - PLAZA.at[1]) < PLAZA.radius
+    if (y > villageWorld.heightAt(x, z) + 0.55 && y < base + 2 && !inPlaza && distanceToWalkway(x, z) < 0) blocking++
+  }
+  expect(blocking).toBe(0)
+})
+
+test.each(BUILDINGS)('nenhuma parte flutua, e a base fica enterrada só uma camada: $id', ({ id }) => {
+  const geometry = MODELS[id]()
+  geometry.computeBoundingBox()
+  expect(geometry.boundingBox?.min.y).toBeCloseTo(-BUILDING_SUNKEN * BUILDING_VOXEL, 1)
+  expect(looseParts(geometry)).toBe(0)
+})
+
+/** Conta grupos de faces que não se ligam, encostando umas nas outras, até alguma parte apoiada no chão. */
+function looseParts(geometry: BufferGeometry) {
+  const position = geometry.getAttribute('position')
+  // Cada quadrilátero vira a caixa que ocupa; caixas que se tocam pertencem à mesma parte.
+  const quads = Array.from({ length: position.count / 4 }, (_, quad) => {
+    const corners = [0, 1, 2, 3].map((i) => [position.getX(quad * 4 + i), position.getY(quad * 4 + i), position.getZ(quad * 4 + i)])
+    const range = (pick: (...values: number[]) => number) => [0, 1, 2].map((axis) => pick(...corners.map((corner) => corner[axis] ?? 0)))
+    return { min: range(Math.min), max: range(Math.max) }
+  })
+  const cells = new Map<string, number[]>()
+  const cellsOf = ({ min, max }: (typeof quads)[number]) => {
+    const keys: string[] = []
+    const [from, to] = [min.map((value) => Math.floor((value - 0.02) / 2)), max.map((value) => Math.floor((value + 0.02) / 2))]
+    for (let x = from[0] ?? 0; x <= (to[0] ?? 0); x++)
+      for (let y = from[1] ?? 0; y <= (to[1] ?? 0); y++) for (let z = from[2] ?? 0; z <= (to[2] ?? 0); z++) keys.push(`${x},${y},${z}`)
+    return keys
+  }
+  quads.forEach((quad, i) => cellsOf(quad).forEach((key) => cells.set(key, [...(cells.get(key) ?? []), i])))
+  const touches = (a: (typeof quads)[number], b: (typeof quads)[number]) =>
+    [0, 1, 2].every((axis) => (a.min[axis] ?? 0) <= (b.max[axis] ?? 0) + 0.01 && (b.min[axis] ?? 0) <= (a.max[axis] ?? 0) + 0.01)
+
+  const grounded = new Set(quads.flatMap((quad, i) => ((quad.min[1] ?? 0) < 0.01 ? [i] : [])))
+  for (const i of grounded) {
+    const quad = quads[i]
+    if (!quad) continue
+    for (const key of cellsOf(quad))
+      for (const j of cells.get(key) ?? []) {
+        const other = quads[j]
+        if (!grounded.has(j) && other && touches(quad, other)) grounded.add(j)
+      }
+  }
+  return quads.length - grounded.size
+}
+
 describe('caminhadas aleatórias', () => {
   test('ninguém atravessa obstáculos, sai da área, afunda ou fica preso, e a câmera fica fora das paredes', () => {
     const intents = [[1, 0], [1, 1], [1, -1], [0, 1], [-1, 0]] as const
@@ -102,7 +159,7 @@ describe('caminhadas aleatórias', () => {
         const leg = Math.floor(frame / 50)
         const [forward, right] = intents[Math.floor(hash(walker, leg, 3) * intents.length)] ?? [1, 0]
         rotateOrbit(orbit, (hash(walker, leg, 4) - 0.5) * 60, (hash(walker, leg, 5) - 0.5) * 30)
-        stepPlayer(player, { forward, right }, orbit.yaw, 1 / 30, villageWorld)
+        stepPlayer(player, { forward, right }, viewYaw(orbit), 1 / 30, villageWorld)
         stepOrbit(orbit, player, 1 / 30, villageWorld)
 
         if (clearance(player.x, player.z) < PLAYER.radius - 0.001) expect.fail(`atravessou em ${player.x}, ${player.z}`)
@@ -123,4 +180,28 @@ describe('caminhadas aleatórias', () => {
       expect(free).toBe(true)
     }
   })
+})
+
+test('em volta das construções, a câmera quase sempre mostra o corpo inteiro', () => {
+  const [close, total] = [[] as number[], [] as number[]]
+  for (let walker = 0; walker < 24; walker++) {
+    const { at } = BUILDINGS[walker % BUILDINGS.length] as BuildingSite
+    const angle = hash(walker, 1) * 2 * Math.PI
+    const [x, z] = villageWorld.confine(at[0] + Math.cos(angle) * 10.5, at[1] + Math.sin(angle) * 10.5)
+    const player = createPlayer([x, z], 0, villageWorld)
+    const orbit = createOrbit(player, hash(walker, 2) * 2 * Math.PI)
+    for (let frame = 0; frame < 600; frame++) {
+      const leg = Math.floor(frame / 60)
+      const choice = hash(walker, leg, 3)
+      // Anda de ré na maior parte do tempo, que é quando a câmera encontra as paredes.
+      const intent = { forward: choice < 0.6 ? -1 : 1, right: choice > 0.7 ? 1 : choice < 0.2 ? -1 : 0 }
+      rotateOrbit(orbit, (hash(walker, leg, 4) - 0.5) * 30, (hash(walker, leg, 5) - 0.5) * 8)
+      stepPlayer(player, intent, viewYaw(orbit), 1 / 60, villageWorld)
+      stepOrbit(orbit, player, 1 / 60, villageWorld)
+      if (frame < 30) continue
+      total.push(orbit.distance)
+      if (orbit.distance < ORBIT.distance.min - 0.5) close.push(orbit.distance)
+    }
+  }
+  expect(close.length / total.length).toBeLessThan(0.01)
 })
