@@ -94,4 +94,6 @@ Para um novo obstáculo bloquear a passagem, inclua a posição em `world/layout
 - **Sombra da vila calculada uma vez:** o personagem usa uma sombra simples no chão, em vez de redesenhar a vila inteira no mapa de sombra a cada quadro.
 - **Sem motor de física:** o personagem é um círculo e os obstáculos são círculos e caixas. Isso cobre uma vila plana sem pulo nem objetos soltos.
 - **Movimento sem estado do React:** posição e câmera ficam em referências e são atualizadas em `useFrame`.
+- **A câmera contorna em vez de só encurtar:** sem espaço atrás do personagem, ela desvia para o lado livre da parede (`swing`) ou sobe diante de uma encosta (`raise`), e volta ao ângulo do mouse quando o caminho abre. O encurtamento fica como garantia de que ela nunca atravessa uma parede.
+- **Construções reconhecíveis pela silhueta:** a clínica é baixa com um farol de cruz, o banco é um templo com cúpula e a academia é um haltere deitado. Letreiros e cores só reforçam a forma.
 - **Folhagem que some perto da câmera:** as árvores se dissolvem em pontilhado a poucos metros, então a câmera pode passar por dentro das copas.
