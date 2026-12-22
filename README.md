@@ -55,7 +55,7 @@ Já existem `village/` (tela de entrada e vila 3D), `character-select/` (espaço
 | `scene/` | Componentes React Three Fiber: terreno, construções, vegetação, decoração, atmosfera e câmera |
 | `world/layout.ts` | Planta da vila: posição de tudo, estrada, caminhos e ponto de entrada (`SPAWN`) |
 | `world/ground.ts` | Altura e cor do chão em qualquer ponto (`groundHeight`) |
-| `world/camera.ts` | Posição da câmera em terceira pessoa a partir de um alvo e uma direção |
+| `world/camera.ts` | Câmera em terceira pessoa a partir de um alvo e o enquadramento da entrada ao lado da placa |
 | `world/models/` | Modelos em voxels: construções, árvores, plantas e objetos |
 | `voxel/` | Converte blocos em malhas, sem depender da vila |
 
