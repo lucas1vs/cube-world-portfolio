@@ -4,7 +4,7 @@ import { expect, test, vi } from 'vitest'
 import { Book, type BookChapter } from './Book.tsx'
 
 const chapters: BookChapter[] = [
-  { title: 'Começo', paragraphs: ['Primeiro texto.'] },
+  { title: 'Começo', lead: 'Ideia central.', paragraphs: ['Primeiro texto.'] },
   { title: 'Meio', paragraphs: ['Segundo texto.'] },
   { title: 'Fim', paragraphs: ['Terceiro texto.'], links: [{ label: 'Ver o código', href: 'https://example.com/' }] },
 ]
@@ -24,9 +24,11 @@ const button = (name: string) => screen.getByRole('button', { name })
 test('navega pelos botões, sem passar do primeiro nem do último capítulo', () => {
   renderBook()
   expect(chapter()).toBe('Começo')
+  expect(screen.getByText('Ideia central.')).toBeTruthy()
   fireEvent.click(button('Anterior'))
   expect(chapter()).toBe('Começo')
   fireEvent.click(button('Próximo'))
+  expect(screen.queryByText('Ideia central.')).toBeNull()
   fireEvent.click(button('Próximo'))
   fireEvent.click(button('Próximo'))
   expect(chapter()).toBe('Fim')

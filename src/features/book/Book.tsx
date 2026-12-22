@@ -4,6 +4,8 @@ import styles from './Book.module.css'
 
 export interface BookChapter {
   title: string
+  /** Ideia central, em destaque abaixo do título. */
+  lead?: string
   paragraphs: readonly string[]
   links?: readonly { label: string; href: string }[]
 }
@@ -77,6 +79,7 @@ export function Book({ title, chapters, current, onTurnTo, onClose }: BookProps)
           <article ref={page} className={styles.text} tabIndex={-1} aria-labelledby="livro-capitulo">
             <div key={current} className={styles.leaf}>
               <h3 id="livro-capitulo">{chapter?.title}</h3>
+              {chapter?.lead && <p className={styles.lead}>{chapter.lead}</p>}
               {chapter?.paragraphs.map((paragraph) => (
                 <p key={paragraph}>{paragraph}</p>
               ))}

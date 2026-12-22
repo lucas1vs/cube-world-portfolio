@@ -4,51 +4,48 @@ export interface Question {
 }
 
 export const questionsIntro = {
-  first:
-    'Essa foi a visão geral do ClinicAgent! Talvez tenha ficado alguma curiosidade sobre como ele foi feito. Quer conhecer melhor algum assunto?',
-  again: 'Quer saber mais alguma coisa?',
+  first: 'Nosso passeio termina aqui, mas ainda há alguns bastidores para conhecer. Algum deles desperta sua curiosidade?',
+  again: 'Quer espiar mais algum bastidor?',
 } as const
 
 /** Curiosidades do fim da visita, na ordem em que aparecem. */
 export const questions: readonly Question[] = [
   {
-    question: 'Como a inteligência artificial entende as mensagens?',
+    question: 'O que acontece entre a mensagem e a resposta?',
     answer: [
-      'A cada mensagem, o sistema monta um contexto com as instruções do assistente, a data e a hora da clínica e as últimas mensagens. É isso que dá sentido a uma frase solta como “pode ser amanhã”.',
-      'Junto vai a lista de ferramentas disponíveis. O modelo escolhe uma, o sistema executa e devolve o resultado, e só então ele escreve a resposta ao paciente.',
-      'Quem está conversando é definido pelo servidor, nunca pelo modelo. Nada do que for escrito na conversa muda essa identidade.',
+      'Primeiro, o sistema reúne o que ajuda a entender o pedido: as instruções do assistente, a data e a hora da clínica e as últimas mensagens.',
+      'Depois, mostra à inteligência artificial uma lista de ações possíveis, como ver os horários livres. Ela escolhe uma, e o sistema executa e devolve o resultado.',
+      'Só então a resposta é escrita. É parecido com um atendente que consulta a agenda antes de falar com você.',
     ],
   },
   {
-    question: 'Como evitamos agendamentos duplicados?',
+    question: 'E se duas pessoas quiserem o mesmo horário?',
     answer: [
-      'São três cuidados. Primeiro, um horário só é oferecido se o serviço inteiro couber nele, sem se sobrepor a consultas, bloqueios ou compromissos do Google Agenda.',
-      'Depois, o próprio banco de dados recusa duas consultas ativas que comecem no mesmo horário com o mesmo profissional. Se dois pedidos chegarem juntos, só um passa.',
-      'Por fim, mensagens e operações têm uma identificação única. Se a mesma mensagem for reenviada, o assistente devolve a resposta que já deu, sem marcar de novo.',
+      'Fica com quem reservar primeiro. Enquanto a reserva vale, aquele horário deixa de ser oferecido às outras pessoas.',
+      'E se os dois pedidos chegarem no mesmo instante? O banco de dados aceita só uma consulta ativa começando naquela hora com aquele profissional. O outro pedido é recusado.',
     ],
   },
   {
-    question: 'Por que escolhemos essa arquitetura?',
+    question: 'O que o assistente lembra das conversas?',
     answer: [
-      'Porque as regras da clínica duram mais do que as ferramentas. O domínio sabe quando uma consulta pode ser remarcada, mas não sabe qual banco de dados ou modelo está do outro lado.',
-      'O caso de uso que marca uma consulta é o mesmo para a API e para o assistente. A regra é escrita e testada em um só lugar, e a inteligência artificial não ganha um atalho.',
-      'Isso tem um custo: são mais arquivos e mais disciplina. Aqui compensa, porque o canal de conversa e o modelo ainda podem mudar bastante.',
+      'As mensagens ficam guardadas, e ele relê as mais recentes antes de responder. Já as consultas marcadas ele confere direto na agenda, sem confiar na lembrança.',
+      'Antes de guardar, o sistema troca CPF, e-mail e telefone por marcadores. Nomes e relatos escritos livremente ainda podem ficar no texto.',
+      'E essa memória tem prazo. No ajuste padrão, o histórico é apagado depois de 180 dias sem mensagens. Se o paciente pedir a exclusão antes disso, a equipe recebe o pedido.',
     ],
   },
   {
-    question: 'Como protegemos os dados dos pacientes?',
+    question: 'Por que não deixar a IA decidir tudo?',
     answer: [
-      'O CPF é guardado criptografado. Para encontrar um cadastro, o sistema compara um código derivado dele, sem precisar abrir o número.',
-      'Nas conversas, CPF, e-mail e telefone são trocados por marcadores antes de a mensagem ser gravada ou chegar ao modelo. E o histórico tem prazo: por padrão, é apagado após 180 dias sem mensagens.',
-      'Há limites que preferimos deixar claros. O filtro reconhece padrões, então nomes e relatos escritos livremente ainda passam, e a API ainda não tem autenticação. Por isso ele não está em uso com pacientes.',
+      'Porque conversar e seguir regras são talentos diferentes. A inteligência artificial lida bem com frases imprevisíveis, mas uma agenda precisa aplicar a mesma regra todas as vezes.',
+      'Por isso as regras ficam em uma parte separada do sistema. O modelo de IA pode ser trocado sem que as regras da clínica precisem ser reescritas.',
     ],
   },
   {
-    question: 'Como testamos se o sistema funciona corretamente?',
+    question: 'Como saber se tudo isso funciona?',
     answer: [
-      'Com testes automatizados em várias camadas: as regras do domínio, os casos de uso, a gravação em um banco em memória e a API recebendo requisições como as de um cliente.',
-      'Nos testes da conversa, um modelo simulado entra no lugar do verdadeiro. Assim dá para provocar situações difíceis, como uma queda no meio da marcação, e conferir que nada foi repetido.',
-      'O que esses testes não medem é a qualidade do texto de um modelo real. Eles verificam que as regras continuam valendo mesmo quando o modelo falha.',
+      'O projeto tem mais de 400 testes automáticos. São pequenas conferências que o computador repete a cada proposta de mudança no código.',
+      'Eles ensaiam situações difíceis: alguém tentando ver dados de outra clínica, dois pedidos ao mesmo tempo ou uma falha no meio da marcação.',
+      'Nesses ensaios, uma IA simulada faz o papel da verdadeira. Isso verifica as regras, mas não a qualidade de cada frase, que ainda pede avaliação de uma pessoa.',
     ],
   },
 ]

@@ -13,7 +13,7 @@ const speech = [
 ]
 
 test('cada fala cabe na caixa de conversa', () => {
-  for (const text of speech) expect(text.length, text).toBeLessThanOrEqual(230)
+  for (const text of speech) expect(text.length, text).toBeLessThanOrEqual(200)
 })
 
 test('as perguntas opcionais são poucas e as finais são no máximo cinco', () => {
@@ -21,9 +21,17 @@ test('as perguntas opcionais são poucas e as finais são no máximo cinco', () 
   expect(questions.length).toBeLessThanOrEqual(5)
 })
 
-test('o livro tem os nove capítulos, em texto corrido, e aponta para o repositório do projeto', () => {
+test('os capítulos têm uma ideia central e parágrafos curtos, sem blocos densos', () => {
+  for (const { title, lead, paragraphs } of chapters) {
+    expect(lead.length, title).toBeLessThanOrEqual(80)
+    expect(paragraphs.length, title).toBeGreaterThanOrEqual(3)
+    expect(paragraphs.join('').length, title).toBeLessThanOrEqual(900)
+    for (const paragraph of paragraphs) expect(paragraph.length, paragraph).toBeLessThanOrEqual(290)
+  }
+})
+
+test('o livro tem os nove capítulos e aponta para o repositório do projeto', () => {
   expect(chapters).toHaveLength(9)
-  for (const { title, paragraphs } of chapters) expect(paragraphs.length, title).toBeGreaterThanOrEqual(3)
   const project = projects.find(({ id }) => id === 'clinicagent')
   const repository = project?.kind === 'active' ? project.repository : ''
   expect(chapters.at(-1)?.links?.[0]?.href).toBe(repository)

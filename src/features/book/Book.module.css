@@ -120,15 +120,26 @@
 }
 
 .text h3 {
-  margin: 0 0 1rem;
+  margin: 0 0 0.5rem;
   font-size: 1.5rem;
   font-weight: 800;
   line-height: 1.15;
 }
 
 .text p {
-  max-width: 62ch;
-  margin: 0 0 0.875rem;
+  max-width: 58ch;
+  margin: 0 0 1rem;
+  line-height: 1.6;
+}
+
+.text .lead {
+  padding-bottom: 1rem;
+  margin-bottom: 1.125rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #8c2f2b;
+  border-bottom: 3px solid #ecd49c;
 }
 
 .leaf {
@@ -239,10 +250,11 @@
   .list {
     display: flex;
     flex-wrap: wrap;
+    gap: 0.125rem;
   }
 
   .list button {
-    padding: 0.25rem;
+    padding: 0.0625rem;
   }
 
   .name {
@@ -262,6 +274,21 @@
   .text,
   .turning {
     padding-inline: 1rem;
+  }
+}
+
+/* Em janelas baixas, o sumário inteiro continua à vista. */
+@media (max-height: 43rem) and (min-width: 52.01rem) {
+  .contents {
+    padding-block: 1.25rem 0.75rem;
+  }
+
+  .title {
+    margin-bottom: 0.75rem;
+  }
+
+  .list button {
+    min-height: 2.25rem;
   }
 }
 

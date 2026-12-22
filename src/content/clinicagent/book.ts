@@ -1,5 +1,7 @@
 export interface Chapter {
   title: string
+  /** Ideia central do capítulo, em uma frase. */
+  lead: string
   paragraphs: readonly string[]
   links?: readonly { label: string; href: string }[]
 }
@@ -12,88 +14,91 @@ const repository = 'https://github.com/lucas1vs/ClinicAgent'
 export const chapters: readonly Chapter[] = [
   {
     title: 'Sobre o projeto',
+    lead: 'Um assistente que cuida da agenda enquanto a equipe cuida das pessoas.',
     paragraphs: [
-      'O ClinicAgent automatiza o agendamento de consultas em clínicas e consultórios. O paciente faz o pedido em linguagem comum, e o sistema encontra um horário, aplica as regras da clínica e mantém a agenda em dia.',
-      'Ele parte de um problema cotidiano: muitas clínicas dependem de uma pessoa respondendo mensagens o dia inteiro para marcar, remarcar e cancelar. A proposta é aliviar esse trabalho repetitivo sem abrir mão do controle sobre a agenda.',
-      'O público são clínicas pequenas de áreas como estética, odontologia, massagem e medicina. A primeira versão foi delimitada de propósito: uma clínica e um profissional, com atendimento particular.',
-      'O projeto está em desenvolvimento. O backend de agendamento está pronto, e o assistente já conversa em uma rota de demonstração. A interface de conversa e a integração com o WhatsApp são as próximas etapas.',
+      'O ClinicAgent ajuda clínicas e consultórios a marcar, remarcar e cancelar consultas. O paciente conversa em linguagem comum, e o sistema cuida dos horários seguindo as regras do atendimento.',
+      'Ele foi pensado para lugares em que alguém passa o dia respondendo mensagens, como clínicas de estética, odontologia e massagem ou consultórios médicos.',
+      'O projeto já reúne a agenda, o assistente com inteligência artificial e o acesso da equipe. A conversa funciona em um ambiente de demonstração. Uma tela própria de conversa e a integração com o WhatsApp são os próximos passos.',
     ],
   },
   {
     title: 'Como funciona',
+    lead: 'O caminho de um pedido, da primeira mensagem à consulta marcada.',
     paragraphs: [
-      'O paciente escreve o que precisa. O assistente interpreta a mensagem, consulta os serviços e os horários livres e combina uma opção. Ao ser escolhido, o horário fica reservado por 30 minutos, à espera da confirmação.',
-      'Um horário só está livre quando cabe no expediente do profissional e não esbarra em bloqueios, em outras consultas nem em compromissos do Google Agenda. Depois da confirmação, a consulta também vira um evento nessa agenda, quando o profissional a conectou.',
-      'Remarcar e cancelar seguem o mesmo caminho, com limites que valem para todos: o paciente pode mudar a consulta até 4 horas antes, e remarcar no máximo duas vezes por dia. Um responsável também pode cuidar das consultas de seus dependentes menores.',
-      'Rotinas automáticas liberam as reservas vencidas, corrigem diferenças com o Google Agenda e preparam os lembretes de 24 horas. Esses lembretes ainda não chegam ao paciente: por enquanto, ficam apenas registrados pelo sistema.',
+      'O assistente identifica o que o paciente precisa, consulta os serviços e os horários livres e combina uma opção. O horário fica reservado por 30 minutos, até a confirmação. Se o profissional conectou o Google Agenda, a consulta confirmada aparece lá também.',
+      'Algumas regras valem para todos: é possível marcar com 5 horas a 30 dias de antecedência, mudar ou cancelar até 4 horas antes e remarcar no máximo duas vezes por dia. Um responsável pode cuidar das consultas de dependentes menores.',
+      'Enquanto isso, rotinas automáticas liberam reservas vencidas e acertam diferenças com o Google Agenda. Os lembretes de 24 horas já são gerados, mas ainda não são enviados: falta o canal, que será o WhatsApp.',
     ],
   },
   {
     title: 'Arquitetura e engenharia',
+    lead: 'Cada parte tem uma função, e as regras da agenda ficam no centro.',
     paragraphs: [
-      'A aplicação segue a Clean Architecture, em quatro camadas. No centro está o domínio, com as entidades e as políticas da agenda. Ao redor dele, a camada de aplicação reúne os casos de uso, como marcar ou remarcar uma consulta.',
-      'A infraestrutura cuida do que é externo: banco de dados, Google Agenda, e-mail e criptografia. A API recebe as requisições e traduz os erros em respostas claras. As dependências apontam para o centro, então as regras não conhecem os detalhes técnicos que as cercam.',
-      'A decisão mais importante foi separar interpretação de execução. O modelo de linguagem só escolhe uma ferramenta e seus parâmetros. Cada ferramenta chama um caso de uso que já existe, com as mesmas validações usadas pela API.',
-      'As próprias entidades protegem suas mudanças de estado. Uma autorização recusada, por exemplo, não pode ser aceita depois, porque a transição inválida é rejeitada antes de chegar ao banco.',
+      'O código segue a Clean Architecture, uma forma de organizar o sistema em camadas. No centro estão as regras: o que é uma consulta, quando ela pode mudar e quem pode agir por um paciente.',
+      'Em volta, os casos de uso descrevem cada ação, como marcar ou cancelar. As camadas de fora cuidam do banco de dados, do Google Agenda, do e-mail e da comunicação com outros programas.',
+      'A inteligência artificial é mais uma peça externa. Ela escolhe entre ferramentas, e cada ferramenta aciona um caso de uso que já existe. Um pedido feito na conversa passa pelas mesmas regras que um pedido feito pela recepção.',
     ],
   },
   {
     title: 'Tecnologias e bibliotecas',
+    lead: 'As ferramentas do projeto e o papel de cada uma.',
     paragraphs: [
-      'A API foi construída com C#, .NET 10 e ASP.NET Core. A tipagem forte e a injeção de dependência da plataforma ajudam a manter as regras de negócio separadas do que é infraestrutura.',
-      'O SQL Server guarda consultas, pacientes e conversas, e é a referência final sobre o que foi marcado. O Entity Framework Core faz a ponte com o código e versiona as mudanças de estrutura do banco. O FluentValidation reúne as validações dos cadastros em classes próprias, fáceis de testar.',
-      'O modelo de linguagem roda localmente com o Ollama, sem custo por mensagem e sem enviar a conversa a um serviço externo de IA. O acesso passa pela biblioteca Microsoft.Extensions.AI, cuja interface comum evita que o assistente dependa diretamente desse fornecedor.',
-      'O Google Agenda entra porque é onde o profissional pode já organizar seus compromissos. Cada um autoriza o próprio acesso por OAuth 2.0, sem compartilhar a senha. O MailKit envia o código que confirma o e-mail do paciente.',
-      'O Docker Compose sobe a API e o banco com um único comando, para que o projeto rode do mesmo jeito em outra máquina.',
+      'C#, .NET 10 e ASP.NET Core formam a base do sistema e de sua API, a porta por onde outros programas falam com ele.',
+      'O SQL Server guarda consultas, pacientes e conversas. O Entity Framework Core liga o código ao banco e registra cada mudança em sua estrutura, e o FluentValidation confere os dados dos cadastros.',
+      'O modelo de linguagem roda no Ollama, acessado pela biblioteca Microsoft.Extensions.AI. Ela oferece uma forma comum de conversar com modelos diferentes, o que reduz a dependência de um único fornecedor.',
+      'As contas da equipe usam o ASP.NET Core Identity e tokens JWT, credenciais digitais de curta duração. O Google Agenda é conectado por OAuth 2.0, sem que o profissional entregue sua senha, e o MailKit envia os códigos que confirmam o e-mail do paciente.',
     ],
   },
   {
     title: 'Qualidade e confiabilidade',
+    lead: 'O sistema foi preparado para o dia em que algo dá errado.',
     paragraphs: [
-      'O projeto tem mais de 350 testes automatizados. Eles cobrem o domínio, os casos de uso, a persistência e a API, e usam um relógio controlado para verificar prazos sem esperar o tempo passar. Nos testes da conversa, um modelo simulado reproduz falhas difíceis de provocar com um modelo real.',
-      'Boa parte do cuidado está nos momentos em que algo dá errado. As alterações feitas pelo assistente são idempotentes: cada uma recebe uma chave única e é registrada antes de começar. Se o resultado ficar incerto, o sistema consulta o estado real no banco e não repete a operação por conta própria.',
-      'Quando nem essa consulta resolve a dúvida, a conversa é encaminhada para a clínica, e o paciente é avisado de que nada será refeito automaticamente.',
-      'Os erros têm tratamento centralizado. Uma regra de negócio violada, um dado inválido e um serviço fora do ar geram respostas diferentes, para que quem usa a API saiba o que aconteceu.',
+      'Imagine que a conexão caia logo depois de um pedido de marcação. A consulta foi criada ou não? Em vez de tentar outra vez às cegas, o sistema confere o banco de dados. Se a dúvida continuar, a conversa vai para a equipe.',
+      'Isso é possível porque cada mudança feita pelo assistente tem uma identificação única e é registrada antes de começar. Em programação, essa proteção contra repetições se chama idempotência.',
+      'Mais de 400 testes automatizados acompanham o código e rodam a cada proposta de mudança. Parte deles usa um SQL Server real para verificar o que acontece quando duas ações chegam ao mesmo tempo.',
     ],
   },
   {
     title: 'Segurança',
+    lead: 'Dados de pacientes pedem cuidado em todas as etapas.',
     paragraphs: [
-      'O CPF é criptografado antes de ser guardado, e a busca usa um código derivado dele. O acesso de cada profissional ao Google Agenda também fica criptografado. Já o código que confirma o e-mail do paciente tem validade curta e limite de tentativas.',
-      'Na conversa, a proteção está no código, e não apenas nas instruções dadas ao modelo. CPF, e-mail e telefone são removidos antes da gravação e antes da interpretação. A identidade de quem conversa vem do servidor, e o sistema confere se aquele contato está autorizado a agir pelo paciente.',
-      'O histórico é apagado após um período sem mensagens, de 180 dias por padrão, e também pode ser excluído a pedido.',
-      'A autenticação da API ainda não foi implementada, e o filtro de dados pessoais não reconhece nomes nem relatos escritos livremente. Por isso o assistente só funciona em ambiente de desenvolvimento e não deve receber dados de pacientes reais.',
+      'A equipe entra com login e senha, e cada papel tem suas permissões. Quando um acesso é retirado, o efeito é imediato. Tentativas repetidas com a senha errada bloqueiam a conta por um tempo.',
+      'Cada clínica enxerga só os próprios dados. Se alguém pedir um registro de outra, o sistema responde como se ele não existisse.',
+      'O CPF é guardado criptografado. Nas conversas, CPF, e-mail e telefone são removidos antes da gravação e antes de chegar à inteligência artificial.',
+      'Ainda há o que evoluir. O login não tem segundo fator nem recuperação de senha por e-mail, e o filtro das conversas não reconhece nomes ou relatos de saúde.',
     ],
   },
   {
     title: 'Processo de desenvolvimento',
+    lead: 'Primeiro as regras, depois a inteligência artificial.',
     paragraphs: [
-      'As regras de negócio foram escritas em um documento antes de virar código: antecedências, prazos, dependentes, privacidade e atendimento humano. Ele continua no repositório e serve de referência para cada mudança.',
-      'O sistema cresceu em entregas pequenas, reunidas em pull requests. Vieram primeiro o domínio e a agenda, depois o cadastro, o Google Agenda e as rotinas automáticas. A inteligência artificial só entrou quando já existiam regras confiáveis para ela usar.',
-      'O maior desafio foi unir um modelo imprevisível a uma agenda que não pode errar. Ao preparar a conversa, surgiram as perguntas difíceis: e se a mensagem chegar duas vezes? E se o sistema cair logo após marcar? As respostas viraram o histórico persistente, as operações idempotentes e o encaminhamento para a clínica.',
-      'As limitações conhecidas são documentadas junto com o que funciona. Isso orienta os próximos passos e evita prometer o que ainda não está pronto.',
+      'As regras da clínica foram escritas em um documento no início do projeto. Ele continua no repositório e é atualizado junto com o código.',
+      'O sistema cresceu em etapas pequenas: agenda, cadastro de pacientes, Google Agenda, assistente e, por último, o login da equipe e a separação entre clínicas. Cada etapa ficou registrada em pull requests, as propostas de mudança do GitHub.',
+      'A separação entre clínicas trouxe um bom desafio: o que fazer com pacientes atendidos em mais de uma clínica? O cadastro foi dividido, e cada consulta ficou ligada à clínica certa. Já o aceite de privacidade não foi copiado, porque vale só para a clínica que o recebeu.',
     ],
   },
   {
     title: 'Habilidades demonstradas',
+    lead: 'O que a construção deste projeto põe em prática.',
     paragraphs: [
-      'No lado técnico, o projeto exercita o desenvolvimento de APIs com C# e .NET, a modelagem de domínio, a arquitetura em camadas e a persistência com SQL Server. Também envolve integrações reais, com OAuth, e-mail e um modelo de linguagem, além de criptografia, controle de concorrência e testes automatizados.',
-      'A resolução de problemas aparece no tratamento das falhas: em vez de supor que tudo dará certo, o sistema define o que fazer quando uma resposta se perde no caminho.',
-      'O pensamento crítico está na escolha de limitar a inteligência artificial ao que ela faz bem, e de não marcar quando a agenda não pode ser consultada.',
-      'Já a organização e a comunicação se veem nas regras documentadas, nas entregas pequenas e na clareza sobre o que ainda falta. São hábitos que facilitam a vida de quem vier a trabalhar no mesmo código.',
+      'Na parte técnica, o projeto envolve criar APIs com C# e .NET, transformar regras de negócio em código, modelar um banco de dados e integrar serviços como o Google Agenda e um modelo de linguagem.',
+      'Também pede atenção ao que não aparece na tela: controle de acesso, criptografia, tratamento de falhas e testes automatizados.',
+      'E há habilidades que vão além do código. Resolver problemas pensando no que pode falhar, avaliar com senso crítico o que cabe à inteligência artificial, trabalhar em etapas organizadas e comunicar com clareza o que está pronto e o que falta.',
     ],
   },
   {
     title: 'Código-fonte',
+    lead: 'A porta fica aberta para quem quiser ver por dentro.',
     paragraphs: [
-      'Todo o código do ClinicAgent é público. O README explica como executar o projeto e mostra o que está pronto, o que está em construção e o que vem depois.',
-      'Para se aprofundar, vale começar pelas regras de negócio e seguir para o documento do assistente, que descreve em detalhes o caminho de uma mensagem e o que acontece em cada tipo de falha.',
-      'Ainda não há uma demonstração pública para usar no navegador. Quem quiser experimentar pode executar a API localmente com o Docker.',
+      'Todo o código do ClinicAgent é público no GitHub. O README mostra o que está pronto e como executar o projeto.',
+      'Três documentos aprofundam o que você viu aqui: as regras da clínica, o caminho de uma mensagem e o acesso da equipe.',
+      'Ainda não há uma versão para experimentar no navegador. Quem programa pode executar o sistema no próprio computador, com o Docker.',
     ],
     links: [
       { label: 'Ver o repositório no GitHub', href: repository },
       { label: 'Ler as regras de negócio', href: `${repository}/blob/main/docs/regras-de-negocio.md` },
       { label: 'Ler como o assistente funciona', href: `${repository}/blob/main/docs/assistente.md` },
+      { label: 'Ler como o acesso é protegido', href: `${repository}/blob/main/docs/autenticacao.md` },
     ],
   },
 ]
