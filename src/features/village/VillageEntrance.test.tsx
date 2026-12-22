@@ -1,14 +1,17 @@
 import { act, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
-const scene = vi.hoisted(() => ({ fails: false }))
+const scene: { fails: boolean; setVisible?: (visible: boolean) => void } = vi.hoisted(() => ({ fails: false }))
 
 vi.mock('./scene/VillageCanvas.tsx', async () => {
   const { useEffect } = await import('react')
   return {
     default: function FakeCanvas({ onVisibleChange }: { onVisibleChange: (visible: boolean) => void }) {
       if (scene.fails) throw new Error('WebGL indisponível')
-      useEffect(() => onVisibleChange(true), [onVisibleChange])
+      useEffect(() => {
+        scene.setVisible = onVisibleChange
+        onVisibleChange(true)
+      }, [onVisibleChange])
       return <canvas data-testid="cena" />
     },
   }
@@ -62,4 +65,18 @@ test('se a cena falhar, a ilustração continua e a mensagem não promete 3D', a
   expect(illustration(container)).not.toBeNull()
   expect(claims3D()).toBe(false)
   expect(screen.getByText(/próxima etapa/)).toBeTruthy()
+})
+
+test('se a GPU perder a cena, volta para a ilustração até ela ser recuperada', async () => {
+  vi.stubGlobal('WebGL2RenderingContext', class {})
+  await renderEntrance()
+  const layer = (await screen.findByTestId('cena')).closest('[data-ready]')
+
+  act(() => scene.setVisible?.(false))
+  expect(layer?.getAttribute('data-ready')).toBe('false')
+  expect(claims3D()).toBe(false)
+
+  act(() => scene.setVisible?.(true))
+  expect(layer?.getAttribute('data-ready')).toBe('true')
+  expect(claims3D()).toBe(true)
 })

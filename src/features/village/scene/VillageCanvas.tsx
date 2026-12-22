@@ -1,5 +1,4 @@
 import { addAfterEffect, Canvas, type RootState } from '@react-three/fiber'
-import { useEffect } from 'react'
 import { CAMERA } from '../world/camera.ts'
 import { VillageScene } from './VillageScene.tsx'
 
@@ -20,37 +19,26 @@ export default function VillageCanvas({ onVisibleChange }: VillageCanvasProps) {
       // Sem eventos de ponteiro, o mouse e o toque continuam agindo na página.
       style={{ pointerEvents: 'none' }}
       camera={{ fov: CAMERA.fov, near: CAMERA.near, far: CAMERA.far }}
-      onCreated={(state) => {
-        bakeShadows(state)
-        const { domElement } = state.gl
-        domElement.addEventListener('webglcontextlost', () => onVisibleChange(false))
-        domElement.addEventListener('webglcontextrestored', () => onVisibleChange(true))
-      }}
+      onCreated={(state) => startScene(state, onVisibleChange)}
     >
       <VillageScene />
-      <FirstFrame onVisibleChange={onVisibleChange} />
     </Canvas>
   )
 }
 
-/** Nada se move, então a sombra é calculada uma vez, e de novo só se a GPU perder o contexto. */
-function bakeShadows({ gl, invalidate }: RootState) {
-  const bake = () => {
+function startScene({ gl, invalidate }: RootState, onVisibleChange: (visible: boolean) => void) {
+  const draw = () => {
+    // Nada se move, então a sombra é calculada uma vez, e de novo só se a GPU perder o contexto.
     gl.shadowMap.needsUpdate = true
     invalidate()
-  }
-  gl.shadowMap.autoUpdate = false
-  gl.domElement.addEventListener('webglcontextrestored', bake)
-  bake()
-}
-
-function FirstFrame({ onVisibleChange }: VillageCanvasProps) {
-  useEffect(() => {
     const stop = addAfterEffect(() => {
       stop()
-      onVisibleChange(true)
+      // O contexto pode ter caído antes do primeiro quadro: nesse caso a ilustração continua.
+      onVisibleChange(!gl.getContext().isContextLost())
     })
-    return stop
-  }, [onVisibleChange])
-  return null
+  }
+  gl.shadowMap.autoUpdate = false
+  gl.domElement.addEventListener('webglcontextlost', () => onVisibleChange(false))
+  gl.domElement.addEventListener('webglcontextrestored', draw)
+  draw()
 }
