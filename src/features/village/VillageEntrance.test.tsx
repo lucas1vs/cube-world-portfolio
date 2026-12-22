@@ -748,6 +748,96 @@ describe('exploração por toque', () => {
   describe('em aparelhos com mouse e toque', () => {
     const mouse = { pointerId: 50, pointerType: 'mouse' }
     beforeEach(() => setTouchPoints(10))
+    /** Um clique completo do mouse. O botão precisa ser o mesmo, no mesmo lugar, do início ao fim do gesto. */
+    const click = (element: HTMLElement) => {
+      const before = document.body.innerHTML
+      fireEvent.pointerDown(element, mouse)
+      expect(document.body.innerHTML).toBe(before)
+      fireEvent.pointerUp(element, mouse)
+      expect(element.isConnected).toBe(true)
+      fireEvent.click(element)
+    }
+    async function exploreByTouch() {
+      await openControls()
+      tap(button('Explorar'))
+      expect(touchUI()).not.toBeNull()
+    }
+    function finishVisit(lines: number, farewell: number) {
+      for (let i = 0; i < lines; i++) fireEvent.keyDown(window, { code: 'KeyE' })
+      tap(button('Por enquanto é só'))
+      for (let i = 0; i < farewell; i++) fireEvent.keyDown(window, { code: 'KeyE' })
+      tap(button(/Fechar livro/))
+      expect([scene.mode, touchUI() !== null]).toEqual(['exploring', true])
+    }
+
+    describe.each([
+      ['o clique do mouse', click],
+      ['o toque', tap],
+    ])('%s nos botões da tela', (_, press) => {
+      test('em Pausar, pausa e solta o analógico', async () => {
+        await exploreByTouch()
+        tilt(1, 200, 0)
+        press(button('Pausar'))
+        expect([scene.mode, scene.input?.intent, pointer.element]).toEqual(['paused', STILL, null])
+        expect(controls()).not.toBeNull()
+      })
+
+      test('em Conversar, inicia a visita de quem está perto', async () => {
+        await exploreByTouch()
+        act(() => scene.setNearby?.('banker'))
+        press(button('Conversar com o banqueiro'))
+        expect(screen.getByRole('dialog', { name: 'Conversa: Banqueiro' })).toBeTruthy()
+        expect(scene.mode).toBe('talking')
+      })
+
+      test('em Abrir livro, abre o livro indicado no botão', async () => {
+        await exploreByTouch()
+        act(() => scene.setNearby?.('nurse'))
+        tap(button('Conversar com a enfermeira'))
+        finishVisit(tourLines.length, farewellLines.length)
+        act(() => scene.setNearby?.('banker'))
+        tap(button('Conversar com o banqueiro'))
+        finishVisit(pfmTour.tourLines.length, pfmTour.farewellLines.length)
+
+        act(() => scene.setNearby?.('nurse'))
+        press(button('Abrir livro do ClinicAgent'))
+        expect(screen.getByRole('dialog', { name: 'O livro do ClinicAgent' })).toBeTruthy()
+        tap(button(/Fechar livro/))
+        act(() => scene.setNearby?.('banker'))
+        press(button('Abrir livro do PFM'))
+        expect(screen.getByRole('dialog', { name: 'O livro do PFM' })).toBeTruthy()
+      })
+    })
+
+    test('na placa de pausa, a troca de ponteiro não muda a tela no meio do clique e Explorar segue quem clicou', async () => {
+      await exploreByTouch()
+      tap(button('Pausar'))
+      click(button('Explorar'))
+      expect(pointer.element).not.toBeNull()
+      expect([scene.mode, touchUI()]).toEqual(['exploring', null])
+
+      act(() => setPointer(null))
+      expect(screen.getByText('Mouse')).toBeTruthy()
+      tap(button('Explorar'))
+      expect([scene.mode, pointer.element]).toEqual(['exploring', null])
+      expect(touchUI()).not.toBeNull()
+
+      click(button('Pausar'))
+      expect(screen.getByText('Mouse')).toBeTruthy()
+    })
+
+    test('trocar de controle na vila solta o analógico e as teclas', async () => {
+      await exploreByTouch()
+      tilt(1, 200, 0)
+      fireEvent.pointerDown(view(), mouse)
+      expect([scene.mode, scene.input?.intent, touchUI()]).toEqual(['exploring', STILL, null])
+
+      fireEvent.keyDown(window, { code: 'KeyW' })
+      expect(scene.input?.intent.forward).toBe(1)
+      fireEvent.pointerDown(pointer.element as HTMLElement, finger(1))
+      expect([scene.mode, scene.input?.intent]).toEqual(['exploring', STILL])
+      expect(touchUI()).not.toBeNull()
+    })
 
     test('o clique captura o mouse, sem controles na tela', async () => {
       await openControls()

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { PlayerInput } from './playerInput.ts'
 
 /**
@@ -44,6 +44,8 @@ export function useExploration(target: RefObject<HTMLElement | null>) {
     mode: 'presenting',
     controls: canCaptureMouse() ? 'desktop' : 'touch',
   }))
+  /** Último ponteiro usado. Só vira o controle em uso quando o gesto termina: antes disso, a tela não pode mudar sob ele. */
+  const lastUsed = useRef(controls)
   const [captureFailed, setCaptureFailed] = useState(false)
   const [capturing, setCapturing] = useState(false)
   const [input] = useState(() => new PlayerInput())
@@ -76,28 +78,35 @@ export function useExploration(target: RefObject<HTMLElement | null>) {
       setCapturing(false)
       setCaptureFailed(true)
     }
-    const chooseControls = ({ pointerType }: PointerEvent) => {
-      if (pointerType === 'touch' || pointerType === 'pen') {
-        setSession((current) => (current.controls === 'touch' ? current : { ...current, controls: 'touch' }))
-        // Tocar na tela com o mouse capturado troca de controle sem interromper a exploração.
-        if (isCaptured()) document.exitPointerLock()
-      } else if (pointerType === 'mouse' && canCaptureMouse())
-        setSession((current) =>
-          current.controls === 'desktop' || current.mode === 'exploring' ? current : { ...current, controls: 'desktop' },
-        )
+    const notePointer = ({ pointerType }: PointerEvent) => {
+      if (pointerType === 'mouse' && canCaptureMouse()) lastUsed.current = 'desktop'
+      if (pointerType !== 'touch' && pointerType !== 'pen') return
+      lastUsed.current = 'touch'
+      if (!isCaptured()) return
+      // Com o mouse capturado não há botões na tela: o toque só pode ser na vila, e troca de controle sem pausar.
+      setSession((current) => ({ ...current, controls: 'touch' }))
+      document.exitPointerLock()
     }
+    // Roda depois da ação do botão. Explorando, quem troca de controle é o gesto sobre a vila, e não um clique nos botões.
+    const settleControls = () =>
+      setSession((current) =>
+        current.mode === 'exploring' || current.controls === lastUsed.current
+          ? current
+          : { ...current, controls: lastUsed.current },
+      )
 
     document.addEventListener('pointerlockchange', follow)
     document.addEventListener('pointerlockerror', fail)
     document.addEventListener('visibilitychange', releaseWhenHidden)
-    // Na captura do evento, para o clique que vem em seguida já encontrar a escolha feita.
-    window.addEventListener('pointerdown', chooseControls, true)
+    window.addEventListener('pointerdown', notePointer, true)
+    window.addEventListener('click', settleControls)
     window.addEventListener('blur', release)
     return () => {
       document.removeEventListener('pointerlockchange', follow)
       document.removeEventListener('pointerlockerror', fail)
       document.removeEventListener('visibilitychange', releaseWhenHidden)
-      window.removeEventListener('pointerdown', chooseControls, true)
+      window.removeEventListener('pointerdown', notePointer, true)
+      window.removeEventListener('click', settleControls)
       window.removeEventListener('blur', release)
       release()
     }
@@ -141,12 +150,12 @@ export function useExploration(target: RefObject<HTMLElement | null>) {
     })
   }
 
-  /** Começa ou retoma a exploração com o controle em uso. */
+  /** Começa ou retoma a exploração com o que o visitante acabou de usar. */
   const explore = () => {
-    if (controls === 'desktop') return captureMouse()
+    if (lastUsed.current === 'desktop') return captureMouse()
     setCaptureFailed(false)
     setCapturing(false)
-    setMode('exploring')
+    setSession({ mode: 'exploring', controls: 'touch' })
   }
 
   const leave = useCallback(() => {
