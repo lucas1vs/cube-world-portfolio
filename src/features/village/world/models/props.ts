@@ -122,9 +122,9 @@ function carveText(grid: VoxelGrid, text: string, x: number, y: number, z: numbe
 
 /** Portal de entrada: pilares de tronco sobre pedra e, no alto, a placa com o nome do mundo sob um telhado. */
 export function buildGate(): BufferGeometry {
-  const grid = new VoxelGrid(92, 64, 16)
+  const grid = new VoxelGrid(112, 64, 16)
   const log = (x: number, y: number, z: number) => ((x + z) % 4 === 0 || y % 11 === 0 ? woodDark : wood)
-  for (const x of [8, 78]) {
+  for (const x of [8, 98]) {
     grid.box(x - 2, 0, 2, 10, 4, 12, bricks(4, 2, stone, stoneDark, stoneLight))
     grid.box(x - 1, 4, 3, 8, 2, 10, stoneLight)
     grid.box(x, 6, 5, 6, 44, 6, log)
@@ -137,16 +137,16 @@ export function buildGate(): BufferGeometry {
   // Mãos-francesas entre os pilares e a placa.
   for (let i = 0; i < 6; i++) {
     grid.box(14 + i, 37 + i, 7, 2, 2, 2, woodDark)
-    grid.box(76 - i, 37 + i, 7, 2, 2, 2, woodDark)
+    grid.box(96 - i, 37 + i, 7, 2, 2, 2, woodDark)
   }
 
-  grid.box(12, 43, 7, 68, 9, 3, (_, y) => (y % 3 === 1 ? wood : woodLight))
-  for (const y of [43, 51]) grid.box(12, y, 7, 68, 1, 4, woodDark)
-  carveText(grid, 'CUBE WORLD', 27, 45, 10, 0xffe9a8)
+  grid.box(12, 43, 7, 88, 9, 3, (_, y) => (y % 3 === 1 ? wood : woodLight))
+  for (const y of [43, 51]) grid.box(12, y, 7, 88, 1, 4, woodDark)
+  carveText(grid, 'CUBE WORLD', 37, 45, 10, 0xffe9a8)
 
   for (let step = 0; step < 6; step++)
-    grid.box(1 + step * 2, 52 + step, 2 + step, 90 - step * 4, 1, 12 - step * 2, step % 2 ? 0xd9553d : 0xe8694a)
-  grid.box(12, 58, 7, 68, 1, 2, 0xb8402f)
+    grid.box(1 + step * 2, 52 + step, 2 + step, 110 - step * 4, 1, 12 - step * 2, step % 2 ? 0xd9553d : 0xe8694a)
+  grid.box(12, 58, 7, 88, 1, 2, 0xb8402f)
   return buildVoxelGeometry(grid, { voxelSize: 0.17, sunken: 1 })
 }
 

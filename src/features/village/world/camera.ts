@@ -10,11 +10,19 @@ export const CAMERA = {
   /** Ponto observado: à frente do alvo e na altura da cabeça. */
   lookAhead: 10,
   lookHeight: 3,
+  /** Metade da largura que precisa caber na tela a um metro da câmera: vai da clínica até a academia. */
+  villageHalfWidth: 0.61,
 } as const
 
 interface CameraPose {
   position: Vec3
   lookAt: Vec3
+}
+
+/** Abertura vertical, em graus. Só passa de `CAMERA.fov` quando a tela é estreita demais para as construções. */
+export function villageFov(height: number, halfWidth: number): number {
+  const needed = (2 * Math.atan((height / 2) * (CAMERA.villageHalfWidth / halfWidth)) * 180) / Math.PI
+  return Math.max(CAMERA.fov, needed)
 }
 
 /** Posição da câmera para um alvo no chão. `heading` 0 olha para -z e cresce no sentido anti-horário. */

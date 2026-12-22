@@ -1,10 +1,13 @@
-import { Vector3 } from 'three'
+import { Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three'
 import { expect, test } from 'vitest'
 import { projects } from '../../../content/projects.ts'
 import { buildTerrain } from './buildTerrain.ts'
-import { cameraPose } from './camera.ts'
+import { CAMERA, cameraPose, villageFov } from './camera.ts'
 import { distanceToRoad, distanceToWalkway, GROUND_BLOCK, groundHeight } from './ground.ts'
-import { BUILDINGS, PATHS, ROAD, SPAWN, TREES, WORLD } from './layout.ts'
+import { BUILDINGS, GATE, PATHS, ROAD, SPAWN, TREES, WORLD } from './layout.ts'
+import { buildClinic } from './models/clinic.ts'
+import { buildGym } from './models/gym.ts'
+import { buildGate } from './models/props.ts'
 import { forestTrees } from './vegetation.ts'
 
 test('cada projeto do portfólio tem a sua construção', () => {
@@ -79,4 +82,31 @@ test('a câmera acompanha a direção do alvo', () => {
   expect(position[0]).toBeGreaterThan(10)
   expect(lookAt[0]).toBeLessThan(10)
   expect(position[2]).toBeCloseTo(5)
+})
+
+test('da entrada, o portal não encobre a clínica nem a academia, e as duas cabem na largura', () => {
+  const ground = groundHeight(...SPAWN.at)
+  const eye = new Vector3(...cameraPose([SPAWN.at[0], ground, SPAWN.at[1]], SPAWN.heading).position)
+  const gate = new Mesh(buildGate(), new MeshBasicMaterial())
+  gate.position.set(GATE[0], groundHeight(...GATE), GATE[1])
+  gate.updateMatrixWorld()
+
+  for (const [id, build] of [['clinic', buildClinic], ['gym', buildGym]] as const) {
+    const site = BUILDINGS.find((building) => building.id === id)
+    if (!site) throw new Error(`Construção ${id} não encontrada.`)
+    const base = new Vector3(site.at[0], groundHeight(...site.at), site.at[1])
+    const position = build().getAttribute('position')
+    // Uma amostra dos vértices basta para cobrir o contorno e custa pouco.
+    for (let i = 0; i < position.count; i += 25) {
+      const direction = new Vector3().fromBufferAttribute(position, i).add(base).sub(eye)
+      expect(Math.abs(direction.x / direction.z)).toBeLessThan(CAMERA.villageHalfWidth)
+      if (position.getY(i) > 12) continue // A ponta da torre passa por trás da placa do portal.
+      expect(new Raycaster(eye, direction.normalize()).intersectObject(gate)).toHaveLength(0)
+    }
+  }
+})
+
+test('a abertura da câmera só aumenta quando a tela é estreita para a vila', () => {
+  expect(villageFov(600, 800)).toBe(CAMERA.fov)
+  expect(villageFov(800, 350)).toBeGreaterThan(CAMERA.fov)
 })
