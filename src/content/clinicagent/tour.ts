@@ -2,7 +2,7 @@ import type { TourLine } from '../guidedTour.ts'
 
 /*
  * Falas da enfermeira. Tudo o que ela afirma foi conferido no repositório do ClinicAgent:
- * ao mudar o projeto, revise também este texto. O que ainda não existe é dito como plano.
+ * ao mudar o projeto, revise também este texto. Só entra aqui o que existe.
  */
 
 export const tourLines: readonly TourLine[] = [
@@ -60,7 +60,7 @@ export const tourLines: readonly TourLine[] = [
       question: 'Como a equipe assume a conversa?',
       answer: [
         'O assistente para de responder, e as novas mensagens ficam guardadas para a equipe. Com o assunto resolvido, ela pode devolver a conversa a ele.',
-        'Hoje, essas conversas aparecem em uma lista no ambiente de demonstração. Um aviso automático para a equipe ainda está por vir.',
+        'Essas conversas ficam reunidas em uma lista, no ambiente de demonstração. É nela que a equipe vê quem espera por atendimento.',
       ],
     },
   },
@@ -71,7 +71,7 @@ export const tourLines: readonly TourLine[] = [
     text: 'E cada clínica enxerga apenas o que é dela. Várias podem usar o mesmo sistema sem que os pacientes de uma apareçam para a outra.',
   },
   {
-    text: 'Este é o ClinicAgent de hoje: agenda, assistente e acesso da equipe já funcionam. A conversa acontece em um ambiente de demonstração, e o plano é levá-la ao WhatsApp, que tanta gente já usa.',
+    text: 'E este é o ClinicAgent: agenda, assistente e acesso da equipe, cada um com seu papel. A conversa acontece em um ambiente de demonstração, e cada pedido passa pelas regras da clínica.',
   },
   {
     text: 'No fim, a ideia é simples: menos tempo repetindo as mesmas respostas e mais atenção para quem está na sala de espera.',

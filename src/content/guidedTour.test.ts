@@ -48,3 +48,29 @@ describe.each(tours)('conteúdo da visita: $id', ({ id, content }) => {
     expect(chapters.at(-1)?.links?.[0]?.href).toBe(repository)
   })
 })
+
+describe('precisão do conteúdo do ClinicAgent', () => {
+  const { tourLines, questions, farewellLines, chapters } = { ...clinicTour, ...clinicQuestions, ...clinicBook }
+  const visit = [...tourLines.flatMap(({ text, aside }) => [text, ...(aside?.answer ?? [])]), ...farewellLines]
+  const book = chapters.flatMap(({ lead, paragraphs }) => [lead, ...paragraphs])
+  const sentences = [...visit, ...book, ...questions.flatMap(({ answer }) => answer)].flatMap((text) => text.split(/(?<=[.!?])\s+/))
+
+  /** O que o projeto não tem. Citar é permitido, desde que a frase diga que não existe. */
+  test.each([
+    ['integração com o WhatsApp', /whatsapp/i],
+    ['tela pública de conversa', /(tela|interface|página)\b.*\b(conversa|chat)|vers[ãõ]\S+ pública/i],
+    ['aviso automático à equipe', /(avis|notific|alert)\S*.*\bequipe|\bequipe\b.*(avisad|notificad|alertad)/i],
+    ['envio de lembretes', /lembrete.*(envi|mensage)/i],
+  ])('não apresenta como disponível: %s', (_, topic) => {
+    for (const sentence of sentences.filter((text) => topic.test(text))) expect(sentence).toMatch(/\b(não|nem|sem)\b/i)
+  })
+
+  test('não promete funcionalidades futuras', () => {
+    const promise = /próxim[oa]s? (passo|etapa)|por vir|em breve|futuramente|o plano é|ainda não|ainda falta|ainda há o que/i
+    expect(sentences.filter((sentence) => promise.test(sentence))).toEqual([])
+  })
+
+  test('a visita e o livro dizem que a conversa funciona em um ambiente de demonstração', () => {
+    for (const texts of [visit, book]) expect(texts.some((text) => /ambiente de demonstração/i.test(text))).toBe(true)
+  })
+})

@@ -4,7 +4,7 @@ export const bookTitle = 'O livro do ClinicAgent'
 
 const repository = 'https://github.com/lucas1vs/ClinicAgent'
 
-/** README resumido do projeto. Segue o que está no repositório, sem apresentar planos como prontos. */
+/** README resumido do projeto. Só entra aqui o que existe no repositório. */
 export const chapters: readonly Chapter[] = [
   {
     title: 'Sobre o projeto',
@@ -12,7 +12,7 @@ export const chapters: readonly Chapter[] = [
     paragraphs: [
       'O ClinicAgent ajuda clínicas e consultórios a marcar, remarcar e cancelar consultas. O paciente conversa em linguagem comum, e o sistema cuida dos horários seguindo as regras do atendimento.',
       'Ele foi pensado para lugares em que alguém passa o dia respondendo mensagens, como clínicas de estética, odontologia e massagem ou consultórios médicos.',
-      'O projeto já reúne a agenda, o assistente com inteligência artificial e o acesso da equipe. A conversa funciona em um ambiente de demonstração. Uma tela própria de conversa e a integração com o WhatsApp são os próximos passos.',
+      'O projeto reúne a agenda, o assistente com inteligência artificial e o acesso da equipe. A conversa funciona em um ambiente de demonstração e segue as mesmas regras da agenda.',
     ],
   },
   {
@@ -21,7 +21,7 @@ export const chapters: readonly Chapter[] = [
     paragraphs: [
       'O assistente identifica o que o paciente precisa, consulta os serviços e os horários livres e combina uma opção. O horário fica reservado por 30 minutos, até a confirmação. Se o profissional conectou o Google Agenda, a consulta confirmada aparece lá também.',
       'Algumas regras valem para todos: é possível marcar com 5 horas a 30 dias de antecedência, mudar ou cancelar até 4 horas antes e remarcar no máximo duas vezes por dia. Um responsável pode cuidar das consultas de dependentes menores.',
-      'Enquanto isso, rotinas automáticas liberam reservas vencidas e acertam diferenças com o Google Agenda. Os lembretes de 24 horas já são gerados, mas ainda não são enviados: falta o canal, que será o WhatsApp.',
+      'Enquanto isso, rotinas automáticas liberam reservas vencidas, acertam diferenças com o Google Agenda e registram um lembrete 24 horas antes da consulta. Esse lembrete é um registro interno, e não uma mensagem ao paciente.',
     ],
   },
   {
@@ -59,7 +59,7 @@ export const chapters: readonly Chapter[] = [
       'A equipe entra com login e senha, e cada papel tem suas permissões. Quando um acesso é retirado, o efeito é imediato. Tentativas repetidas com a senha errada bloqueiam a conta por um tempo.',
       'Cada clínica enxerga só os próprios dados. Se alguém pedir um registro de outra, o sistema responde como se ele não existisse.',
       'O CPF é guardado criptografado. Nas conversas, CPF, e-mail e telefone são removidos antes da gravação e antes de chegar à inteligência artificial.',
-      'Ainda há o que evoluir. O login não tem segundo fator nem recuperação de senha por e-mail, e o filtro das conversas não reconhece nomes ou relatos de saúde.',
+      'O projeto também tem limites conhecidos: o login não usa segundo fator nem recupera senhas por e-mail, e o filtro das conversas não reconhece nomes ou relatos de saúde.',
     ],
   },
   {
@@ -77,16 +77,16 @@ export const chapters: readonly Chapter[] = [
     paragraphs: [
       'Na parte técnica, o projeto envolve criar APIs com C# e .NET, transformar regras de negócio em código, modelar um banco de dados e integrar serviços como o Google Agenda e um modelo de linguagem.',
       'Também pede atenção ao que não aparece na tela: controle de acesso, criptografia, tratamento de falhas e testes automatizados.',
-      'E há habilidades que vão além do código. Resolver problemas pensando no que pode falhar, avaliar com senso crítico o que cabe à inteligência artificial, trabalhar em etapas organizadas e comunicar com clareza o que está pronto e o que falta.',
+      'E há habilidades que vão além do código. Resolver problemas pensando no que pode falhar, avaliar com senso crítico o que cabe à inteligência artificial, trabalhar em etapas organizadas e comunicar com clareza o que o sistema faz e quais são os seus limites.',
     ],
   },
   {
     title: 'Código-fonte',
     lead: 'A porta fica aberta para quem quiser ver por dentro.',
     paragraphs: [
-      'Todo o código do ClinicAgent é público no GitHub. O README mostra o que está pronto e como executar o projeto.',
+      'Todo o código do ClinicAgent é público no GitHub. O README apresenta o sistema e mostra como executá-lo.',
       'Três documentos aprofundam o que você viu aqui: as regras da clínica, o caminho de uma mensagem e o acesso da equipe.',
-      'Ainda não há uma versão para experimentar no navegador. Quem programa pode executar o sistema no próprio computador, com o Docker.',
+      'O projeto não tem uma versão pública no navegador, mas quem programa pode executar o sistema no próprio computador, com o Docker.',
     ],
     links: [
       { label: 'Ver o repositório no GitHub', href: repository },
