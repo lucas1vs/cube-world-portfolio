@@ -1,6 +1,8 @@
-import { addAfterEffect, Canvas, type RootState } from '@react-three/fiber'
+import { Canvas, useThree } from '@react-three/fiber'
+import { useEffect } from 'react'
 import { CAMERA } from '../world/camera.ts'
 import { VillageScene } from './VillageScene.tsx'
+import { watchScene } from './watchScene.ts'
 
 interface VillageCanvasProps {
   /** Avisa quando o primeiro quadro aparece, e também se a GPU perder ou recuperar a cena. */
@@ -19,26 +21,16 @@ export default function VillageCanvas({ onVisibleChange }: VillageCanvasProps) {
       // Sem eventos de ponteiro, o mouse e o toque continuam agindo na página.
       style={{ pointerEvents: 'none' }}
       camera={{ fov: CAMERA.fov, near: CAMERA.near, far: CAMERA.far }}
-      onCreated={(state) => startScene(state, onVisibleChange)}
     >
       <VillageScene />
+      <SceneWatcher onVisibleChange={onVisibleChange} />
     </Canvas>
   )
 }
 
-function startScene({ gl, invalidate }: RootState, onVisibleChange: (visible: boolean) => void) {
-  const draw = () => {
-    // Nada se move, então a sombra é calculada uma vez, e de novo só se a GPU perder o contexto.
-    gl.shadowMap.needsUpdate = true
-    invalidate()
-    const stop = addAfterEffect(() => {
-      stop()
-      // O contexto pode ter caído antes do primeiro quadro: nesse caso a ilustração continua.
-      onVisibleChange(!gl.getContext().isContextLost())
-    })
-  }
-  gl.shadowMap.autoUpdate = false
-  gl.domElement.addEventListener('webglcontextlost', () => onVisibleChange(false))
-  gl.domElement.addEventListener('webglcontextrestored', draw)
-  draw()
+/** Liga o acompanhamento ao tempo de vida do Canvas: ao desmontar, os listeners são removidos. */
+function SceneWatcher({ onVisibleChange }: VillageCanvasProps) {
+  const get = useThree((state) => state.get)
+  useEffect(() => watchScene(get(), onVisibleChange), [get, onVisibleChange])
+  return null
 }
