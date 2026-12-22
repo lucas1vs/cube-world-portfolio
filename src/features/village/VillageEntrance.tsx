@@ -1,19 +1,16 @@
+import { useState } from 'react'
 import { profile } from '../../content/profile.ts'
-import villageEntrance from './village-entrance.svg'
+import { VillageBackdrop } from './VillageBackdrop.tsx'
 import styles from './VillageEntrance.module.css'
 
 const noteId = 'entrada-indisponivel'
 
 export function VillageEntrance() {
+  const [sceneVisible, setSceneVisible] = useState(false)
+
   return (
     <section className={styles.entrance} aria-labelledby="titulo">
-      <img
-        className={styles.scene}
-        src={villageEntrance}
-        width={1600}
-        height={900}
-        alt="Ilustração em blocos da entrada da vila: uma estrada de terra passa por um portal de madeira e leva a uma clínica, um banco e uma academia, cercados por floresta."
-      />
+      <VillageBackdrop sceneVisible={sceneVisible} onSceneVisibleChange={setSceneVisible} />
       <div className={styles.sign}>
         <h1 id="titulo" className={styles.title}>
           Cube World <span>Portfolio</span>
@@ -32,7 +29,9 @@ export function VillageEntrance() {
           Entrar na vila
         </button>
         <p id={noteId} className={styles.note}>
-          A exploração em 3D chega em uma próxima etapa.
+          {sceneVisible
+            ? 'A vila já está em 3D. Caminhar por ela chega na próxima etapa.'
+            : 'Caminhar pela vila chega na próxima etapa.'}
         </p>
       </div>
     </section>
