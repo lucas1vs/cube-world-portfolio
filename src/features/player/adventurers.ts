@@ -1,14 +1,9 @@
-import type { BufferGeometry } from 'three'
-import { buildVoxelGeometry } from '../village/voxel/buildGeometry.ts'
-import type { Vec3 } from '../village/voxel/quads.ts'
-import { VoxelGrid } from '../village/voxel/VoxelGrid.ts'
+import { characterPart as part, type CharacterPart } from './characterPart.ts'
 
 /** Partes que se movem separadas. As mãos e os pés são soltos do corpo, como nas silhuetas da seleção. */
 export type AdventurerPart = 'body' | 'leftHand' | 'rightHand' | 'leftFoot' | 'rightFoot'
 
-export type AdventurerParts = Record<AdventurerPart, { geometry: BufferGeometry; position: Vec3 }>
-
-const VOXEL = 0.09
+export type AdventurerParts = Record<AdventurerPart, CharacterPart>
 
 const skin = 0xf2bd8f
 const hair = 0x7a4524
@@ -19,19 +14,6 @@ const tunicDark = 0x2563a8
 const leather = 0x7a4a28
 const gold = 0xf7bf35
 const crest = 0xe0483e
-
-/**
- * Monta uma parte e guarda onde ela fica no corpo. `origin` é o canto da grade em blocos,
- * com o personagem centrado em x = 0, os pés em y = 0 e a frente voltada para -z.
- */
-function part(origin: Vec3, size: Vec3, draw: (grid: VoxelGrid) => void) {
-  const grid = new VoxelGrid(...size)
-  draw(grid)
-  return {
-    geometry: buildVoxelGeometry(grid, { voxelSize: VOXEL, floating: true }),
-    position: [(origin[0] + size[0] / 2) * VOXEL, origin[1] * VOXEL, (origin[2] + size[2] / 2) * VOXEL] as const,
-  }
-}
 
 const boot = (x: number) =>
   part([x, 0, -3], [3, 3, 5], (grid) => {

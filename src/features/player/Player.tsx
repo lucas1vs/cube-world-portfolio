@@ -17,6 +17,8 @@ interface PlayerProps {
   adventurer: AdventurerId
   material: Material
   fov: number
+  /** Avisa a cada quadro onde o visitante está, para ninguém andar por cima dele. */
+  onMove: (x: number, z: number) => void
 }
 
 /** Limite por quadro da câmera: depois de uma pausa, ela não dá um salto. */
@@ -25,7 +27,7 @@ const MAX_CAMERA_DELTA = 0.1
 const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Coordena entrada, movimento e câmera em um único ponto do quadro, sem estado do React. */
-export function Player({ exploration, world, spawn, adventurer, material, fov }: PlayerProps) {
+export function Player({ exploration, world, spawn, adventurer, material, fov, onMove }: PlayerProps) {
   const { mode, input } = exploration
   const get = useThree((state) => state.get)
   const [arrival] = useState(() => createPlayer(spawn.at, spawn.heading, world))
@@ -38,9 +40,10 @@ export function Player({ exploration, world, spawn, adventurer, material, fov }:
     const { camera, invalidate } = get()
     player.current = createPlayer(spawn.at, spawn.heading, world)
     orbit.current = createOrbit(player.current, spawn.heading)
+    onMove(player.current.x, player.current.z)
     if (!presenting) rig.current.begin(camera, prefersReducedMotion())
     invalidate()
-  }, [presenting, get, spawn, world])
+  }, [presenting, get, spawn, world, onMove])
 
   // A cena é desenhada sob demanda: cada mudança de modo pede o primeiro quadro.
   useEffect(() => get().invalidate(), [mode, get])
@@ -51,6 +54,7 @@ export function Player({ exploration, world, spawn, adventurer, material, fov }:
     rotateOrbit(orbit.current, look.x, look.y)
     zoomOrbit(orbit.current, look.scroll)
     stepPlayer(player.current, input.intent, viewYaw(orbit.current), delta, world)
+    onMove(player.current.x, player.current.z)
 
     const cameraDelta = Math.min(delta, MAX_CAMERA_DELTA)
     const before = orbitPosition(orbit.current)

@@ -153,6 +153,17 @@ export const SIGNPOST: Placement = { at: [4.3, 5.4] }
 export const BARRELS: readonly Placement[] = [{ at: [-10.3, 23] }, { at: [-11.2, 22.4], scale: 0.85 }]
 export const CRATES: readonly Placement[] = [{ at: [10.4, 22.9] }, { at: [11.5, 22.5], scale: 0.8, turns: 1 }]
 
+/** Bandeiras: uma por construção, na cor dela, e duas no alto do portal. */
+export const FLAGS: readonly (Placement & { color: number; stripe: number })[] = [
+  { at: [-17.4, 2.6], color: 0x2ab5aa, stripe: 0xfbfaf3 },
+  { at: [4.6, -17.6], color: 0x2f5597, stripe: 0xf7bf35 },
+  { at: [10.4, 3.2], color: 0xf0802f, stripe: 0x353944 },
+]
+export const GATE_FLAGS: readonly Placement[] = [
+  { at: [-7.9, 24], scale: 0.6 },
+  { at: [7.9, 24], scale: 0.6 },
+]
+
 /** Trechos de cerca, de ponta a ponta e sempre retos em x ou z. */
 export const FENCES: readonly (readonly [Point, Point])[] = [
   [[-22, 24], [-10, 24]],

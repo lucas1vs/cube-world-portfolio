@@ -2,7 +2,7 @@ import type { BufferGeometry } from 'three'
 import { buildVoxelGeometry } from '../../voxel/buildGeometry.ts'
 import { VoxelGrid } from '../../voxel/VoxelGrid.ts'
 import { palette } from '../palette.ts'
-import { bricks, speckle } from './parts.ts'
+import { bricks } from './parts.ts'
 
 const { wood, woodLight, woodDark, iron, ironDark, lantern, stoneLight, stoneDark, stone } = palette
 
@@ -79,23 +79,75 @@ export function buildCrate(): BufferGeometry {
   return buildVoxelGeometry(grid, { voxelSize: 0.125 })
 }
 
-/** Fonte da praça: bacia redonda, coluna e um cristal azul no alto. */
+/** Medidas da grade da fonte, iguais na pedra e na água para as duas se encaixarem. */
+const FOUNTAIN_GRID = [27, 26, 27] as const
+const FOUNTAIN_OPTIONS = { voxelSize: 0.2, sunken: 1 } as const
+/** Onde cada fio de água desce, em blocos. */
+const STREAMS = [[19, 13], [7, 13], [13, 19], [13, 7]] as const
+const WATER_LEVEL = 5
+
+/** Pontos em que os fios tocam a bacia, em unidades, a partir do centro da fonte. */
+export const FOUNTAIN_SPLASHES = STREAMS.map(
+  ([x, z]) =>
+    [
+      (x + 0.5 - FOUNTAIN_GRID[0] / 2) * FOUNTAIN_OPTIONS.voxelSize,
+      (WATER_LEVEL - FOUNTAIN_OPTIONS.sunken) * FOUNTAIN_OPTIONS.voxelSize,
+      (z + 0.5 - FOUNTAIN_GRID[2] / 2) * FOUNTAIN_OPTIONS.voxelSize,
+    ] as const,
+)
+
+/** Fonte da praça: bacia redonda, coluna e um cristal azul no alto. A água é um modelo à parte. */
 export function buildFountain(): BufferGeometry {
-  const grid = new VoxelGrid(27, 26, 27)
+  const grid = new VoxelGrid(...FOUNTAIN_GRID)
   const rim = bricks(3, 2, stoneLight, stone, 0xdfe2e6)
-  const water = speckle(palette.water, palette.water, palette.waterLight)
   grid.cylinder(13, 0, 13, 13, 2, stoneDark)
   grid.cylinder(13, 2, 13, 12, 3, rim)
-  grid.cylinder(13, 4, 13, 10, 1, water)
+  for (let x = 0; x < 27; x++) for (let z = 0; z < 27; z++) if (Math.hypot(x - 13, z - 13) <= 10) grid.carve(x, 4, z, 1, 1, 1)
   grid.cylinder(13, 5, 13, 2.4, 6, rim)
   grid.cylinder(13, 11, 13, 5.4, 1, stone)
   grid.cylinder(13, 12, 13, 6, 1, stoneLight)
-  grid.cylinder(13, 12, 13, 4.6, 1, water)
-  for (const [x, z] of [[19, 13], [7, 13], [13, 19], [13, 7]] as const) grid.box(x, 5, z, 1, 8, 1, palette.waterLight)
+  for (let x = 0; x < 27; x++) for (let z = 0; z < 27; z++) if (Math.hypot(x - 13, z - 13) <= 4.6) grid.carve(x, 12, z, 1, 1, 1)
   grid.cylinder(13, 13, 13, 1.5, 2, stoneLight)
   for (let y = 0; y < 9; y++)
     grid.cylinder(13, 15 + y, 13, y < 3 ? 1 + y * 0.5 : 2 - (y - 3) * 0.32, 1, (x, _, z) => (x + z + y) % 3 ? 0x6fd6ff : 0xc9f3ff)
-  return buildVoxelGeometry(grid, { voxelSize: 0.2, sunken: 1 })
+  return buildVoxelGeometry(grid, FOUNTAIN_OPTIONS)
+}
+
+/** Água da fonte: espelho da bacia, prato de cima e os quatro fios que caem dele. */
+export function buildFountainWater(): BufferGeometry {
+  const grid = new VoxelGrid(...FOUNTAIN_GRID)
+  grid.cylinder(13, WATER_LEVEL - 1, 13, 10, 1, palette.water)
+  grid.cylinder(13, 12, 13, 4.6, 1, palette.water)
+  for (const [x, z] of STREAMS) grid.box(x, WATER_LEVEL, z, 1, 8, 1, palette.waterLight)
+  return buildVoxelGeometry(grid, FOUNTAIN_OPTIONS)
+}
+
+const FLAG_VOXEL = 0.14
+const FLAG_POLE = { height: 40, cloth: 27 } as const
+/** Altura da base do tecido em um mastro sem escala. */
+export const FLAG_CLOTH_HEIGHT = (FLAG_POLE.cloth - 1) * FLAG_VOXEL
+
+/** Mastro de madeira com base de pedra e ponta dourada. */
+export function buildFlagpole(): BufferGeometry {
+  const grid = new VoxelGrid(5, FLAG_POLE.height, 5)
+  grid.box(0, 0, 0, 5, 3, 5, bricks(3, 2, stone, stoneDark))
+  grid.box(2, 3, 2, 1, FLAG_POLE.height - 5, 1, (_, y) => (y % 9 === 0 ? woodDark : wood))
+  grid.box(1, FLAG_POLE.height - 3, 1, 3, 2, 3, palette.gold)
+  grid.box(2, FLAG_POLE.height - 1, 2, 1, 1, 1, palette.goldDark)
+  return buildVoxelGeometry(grid, { voxelSize: FLAG_VOXEL, sunken: 1 })
+}
+
+/** Tecido em duas cores com ponta em V. Começa em x = 0, no mastro, e cada coluna tem vértices para a onda. */
+export function buildFlagCloth(color: number, stripe: number): BufferGeometry {
+  const [w, h] = [14, 9]
+  const grid = new VoxelGrid(w, h, 1)
+  for (let x = 0; x < w; x++)
+    for (let y = 0; y < h; y++) {
+      if (x >= w - 4 + Math.abs(y - 4)) continue
+      // A variação mínima entre colunas impede que elas virem uma face só, que não dobraria.
+      grid.set(x, y, 0, (y >= 3 && y <= 5 ? stripe : color) ^ (x % 2))
+    }
+  return buildVoxelGeometry(grid, { voxelSize: FLAG_VOXEL, floating: true }).translate((w / 2 + 0.5) * FLAG_VOXEL, 0, 0)
 }
 
 const LETTERS: Record<string, readonly string[]> = {
@@ -119,6 +171,9 @@ function carveText(grid: VoxelGrid, text: string, x: number, y: number, z: numbe
     cursor += (rows?.[0]?.length ?? 1) + 1
   }
 }
+
+/** Altura do telhado do portal sobre os pilares, onde ficam as bandeiras. */
+export const GATE_TOP = 58 * 0.17
 
 /** Portal de entrada: pilares de tronco sobre pedra e, no alto, a placa com o nome do mundo sob um telhado. */
 export function buildGate(): BufferGeometry {

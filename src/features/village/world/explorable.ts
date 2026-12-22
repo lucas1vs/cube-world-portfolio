@@ -9,6 +9,7 @@ import {
   CLEARING,
   CRATES,
   FENCES,
+  FLAGS,
   FOUNTAIN,
   GATE,
   LAMPS,
@@ -32,6 +33,7 @@ const BUSH_RADIUS = 1.3
 const ROCK_RADIUS = 0.85
 const BARREL_RADIUS = 0.55
 const FOUNTAIN_RADIUS = 2.7
+const FLAGPOLE_RADIUS = 0.4
 const FENCE_HALF_THICKNESS = 0.22
 
 type LocalBox = Box
@@ -109,6 +111,7 @@ const obstacles: readonly Obstacle[] = [
   ...circles(BUSH_RADIUS, BUSHES),
   ...circles(ROCK_RADIUS, ROCKS),
   ...circles(BARREL_RADIUS, BARRELS),
+  ...circles(FLAGPOLE_RADIUS, FLAGS),
   ...circles(FOUNTAIN_RADIUS, [FOUNTAIN]),
   ...boxes(CRATE, CRATES),
   ...boxes(BENCH, BENCHES),
