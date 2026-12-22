@@ -1,10 +1,10 @@
 import { Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Vector3, type BufferGeometry } from 'three'
-import { expect, test } from 'vitest'
+import { describe, expect, test } from 'vitest'
 import { projects } from '../../../content/projects.ts'
 import { buildTerrain } from './buildTerrain.ts'
 import { CAMERA, cameraPose, frameEntrance, signCoverage } from './camera.ts'
 import { distanceToRoad, distanceToWalkway, GROUND_BLOCK, groundHeight } from './ground.ts'
-import { BUILDINGS, GATE, PATHS, ROAD, SPAWN, TREES, WORLD, type Point } from './layout.ts'
+import { BUILDINGS, GATE, PATHS, ROAD, SPAWN, TREES, WORLD, type BuildingId, type Point } from './layout.ts'
 import { buildBank } from './models/bank.ts'
 import { buildClinic } from './models/clinic.ts'
 import { buildGym } from './models/gym.ts'
@@ -94,13 +94,9 @@ function worldVertices(geometry: BufferGeometry, at: Point): Vector3[] {
 
 const entrance = cameraPose([SPAWN.at[0], groundHeight(...SPAWN.at), SPAWN.at[1]], SPAWN.heading)
 
-test.each([
-  ['clinic', buildClinic],
-  ['bank', buildBank],
-  ['gym', buildGym],
-] as const)('da entrada, o portal não encobre nenhuma parte de: %s', (id, build) => {
-  const site = BUILDINGS.find((building) => building.id === id)
-  if (!site) throw new Error(`Construção ${id} não encontrada.`)
+const MODELS: Record<BuildingId, () => BufferGeometry> = { clinic: buildClinic, bank: buildBank, gym: buildGym }
+
+test.each(BUILDINGS)('da entrada, o portal não encobre nenhuma parte de: $id', ({ id, at }) => {
   const eye = new Vector3(...entrance.position)
   const gate = new Mesh(buildGate(), new MeshBasicMaterial())
   gate.position.set(GATE[0], groundHeight(...GATE), GATE[1])
@@ -108,7 +104,7 @@ test.each([
 
   // Todos os vértices entram. Os que caem no mesmo ponto da tela dividem um único raio.
   const directions = new Map<string, Vector3>()
-  for (const vertex of worldVertices(build(), site.at)) {
+  for (const vertex of worldVertices(MODELS[id](), at)) {
     const direction = vertex.sub(eye)
     const [x, y] = [direction.x / -direction.z, direction.y / -direction.z]
     directions.set(`${Math.round(x * 400)},${Math.round(y * 400)}`, direction.normalize())
@@ -120,7 +116,7 @@ test.each([
 })
 
 /** Tamanhos do canvas em celulares, tablets, notebooks e monitores. */
-test.each([
+const CANVAS_SIZES = [
   [320, 272],
   [390, 272],
   [768, 346],
@@ -131,7 +127,13 @@ test.each([
   [1440, 848],
   [1920, 960],
   [2560, 960],
-])('em %i x %i, o portal inteiro aparece ao lado da placa de apresentação', (width, height) => {
+] as const
+
+/** Abaixo de 1024 px, a placa fica sob a cena e sobe 2,5rem sobre ela (`VillageBackdrop.module.css`). */
+const SIGN_OVERLAP_BELOW = 40
+
+/** Confere se todos os vértices caem na área livre: dentro do canvas e fora da placa de apresentação. */
+function expectInClearView(vertices: readonly Vector3[], width: number, height: number) {
   const { fov, shiftX } = frameEntrance(width, height)
   const camera = new PerspectiveCamera(fov, width / height, CAMERA.near, CAMERA.far)
   camera.position.set(...entrance.position)
@@ -139,11 +141,22 @@ test.each([
   camera.setViewOffset(width, height, -shiftX, 0, width, height)
   camera.updateMatrixWorld()
 
-  const screen = worldVertices(buildGate(), GATE).map((vertex) => vertex.project(camera))
+  const covered = signCoverage(width)
+  const screen = vertices.map((vertex) => vertex.clone().project(camera))
   const xs = screen.map(({ x }) => ((x + 1) / 2) * width)
   const ys = screen.map(({ y }) => ((1 - y) / 2) * height)
-  expect(Math.min(...xs)).toBeGreaterThan(signCoverage(width))
+  expect(vertices.length).toBeGreaterThan(0)
+  expect(Math.min(...xs)).toBeGreaterThan(covered)
   expect(Math.max(...xs)).toBeLessThan(width)
   expect(Math.min(...ys)).toBeGreaterThan(0)
-  expect(Math.max(...ys)).toBeLessThan(height)
+  expect(Math.max(...ys)).toBeLessThan(covered > 0 ? height : height - SIGN_OVERLAP_BELOW)
+}
+
+describe.each([
+  ['o portal', () => worldVertices(buildGate(), GATE)],
+  ...BUILDINGS.map(({ id, at }) => [`a construção ${id}`, () => worldVertices(MODELS[id](), at)] as const),
+] as const)('%s aparece por inteiro, sem ficar atrás da placa', (_, vertices) => {
+  test.each(CANVAS_SIZES)('em %i x %i', (width, height) => {
+    expectInClearView(vertices(), width, height)
+  })
 })
