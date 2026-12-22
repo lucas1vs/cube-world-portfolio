@@ -45,7 +45,7 @@ O código fica em `src/`, separado por responsabilidade. As pastas são criadas 
 | `shared/` | Componentes usados por mais de uma funcionalidade |
 | `test/` | Configuração dos testes |
 
-Já existem `village/` (tela de entrada e vila 3D), `player/` (personagem, controles e câmera), `character-select/` (espaço reservado) e `quick-access/` (menu, projetos, sobre e contato). As demais pastas de `features/`, como `dialogue/`, chegam com as próximas etapas.
+Já existem `village/` (tela de entrada e vila 3D), `player/` (personagem, controles e câmera), `npcs/` (moradores), `character-select/` (espaço reservado) e `quick-access/` (menu, projetos, sobre e contato). As demais pastas de `features/`, como `dialogue/`, chegam com as próximas etapas.
 
 ### Vila 3D
 
@@ -57,6 +57,10 @@ Já existem `village/` (tela de entrada e vila 3D), `player/` (personagem, contr
 | `world/ground.ts` | Altura e cor do chão em qualquer ponto (`groundHeight`) |
 | `world/camera.ts` | Enquadramento da apresentação, ao lado da placa |
 | `world/explorable.ts` | O que bloqueia o personagem e a câmera, onde se pisa e o limite da área explorável |
+| `world/residents.ts` | Moradores: lugar, gestos e trajeto de cada um |
+| `world/population.ts` | Põe os moradores na vila e faz cada corpo bloquear os outros |
+| `scene/villageClock.ts` | Relógio único de tudo o que se move sozinho; para fora da exploração |
+| `scene/materials.ts` | Materiais, com vento, bandeiras e água animados na GPU |
 | `world/footprints.ts` | Volumes simplificados das três construções |
 | `world/models/` | Modelos em voxels: construções, árvores, plantas e objetos |
 | `voxel/` | Converte blocos em malhas, sem depender da vila |
@@ -81,6 +85,19 @@ Controles: WASD ou setas para caminhar, mouse para olhar, rolagem para aproximar
 
 Para um novo obstáculo bloquear a passagem, inclua a posição em `world/layout.ts` e a medida em `world/explorable.ts`. O controlador não muda. Um novo personagem é uma entrada em `ADVENTURERS`.
 
+### Moradores
+
+| Caminho em `src/features/npcs/` | Responsabilidade |
+| --- | --- |
+| `models.ts` | Modelos em voxels, com as mesmas proporções e as mesmas seis partes |
+| `behavior.ts` | Estados (descanso, gesto, giro e caminhada), pontos do trajeto e pausas |
+| `pose.ts` | Transforma o estado em pose: repouso, passada e gestos |
+| `Npc.tsx` | Aplica a pose ao modelo na cena |
+
+`behavior.ts` e `pose.ts` não usam React nem Three.js. Para um novo morador, crie o modelo em `NPC_MODELS` e inclua lugar, gestos e trajeto em `world/residents.ts`. `residents.test.ts` confere a folga do trajeto em relação a construções, objetos e outros moradores. Para um novo gesto, inclua a duração em `behavior.ts` e o desenho em `pose.ts`.
+
+Tudo o que se move sozinho deve ler `villageClock`, e não o tempo do quadro. É isso que faz a pausa valer para a vila inteira.
+
 ## Decisões técnicas
 
 - **TypeScript 6.0:** o `typescript-eslint` atual exige versão anterior à 6.1.
@@ -97,3 +114,7 @@ Para um novo obstáculo bloquear a passagem, inclua a posição em `world/layout
 - **A câmera contorna em vez de só encurtar:** sem espaço atrás do personagem, ela desvia para o lado livre da parede (`swing`) ou sobe diante de uma encosta (`raise`), e volta ao ângulo do mouse quando o caminho abre. O encurtamento fica como garantia de que ela nunca atravessa uma parede.
 - **Construções reconhecíveis pela silhueta:** a clínica é baixa com um farol de cruz, o banco é um templo com cúpula e a academia é um haltere deitado. Letreiros e cores só reforçam a forma.
 - **Folhagem que some perto da câmera:** as árvores se dissolvem em pontilhado a poucos metros, então a câmera pode passar por dentro das copas.
+- **Animação procedural, sem dependências:** os personagens são peças rígidas, então cada pose é calculada direto do estado.
+- **O pé apoiado não desliza:** o tamanho do passo vem da velocidade, e o pé no chão recua exatamente o que o corpo avança.
+- **Trajetos fixos em vez de pathfinding:** os moradores usam a caminhada e as colisões do visitante. Quem encontra alguém à frente espera o caminho abrir.
+- **Vento, água e bandeiras na GPU:** cada planta se inclina no shader, sem custo de CPU. As sombras da vila continuam calculadas uma vez, por isso o balanço das copas é pequeno e os tecidos não projetam sombra.
