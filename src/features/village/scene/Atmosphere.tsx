@@ -6,7 +6,8 @@ import { palette } from '../world/palette.ts'
 import { InstancedModel } from './InstancedModel.tsx'
 import { cloudMaterial } from './materials.ts'
 
-const SKY_RADIUS = 220
+/** Menor que `CAMERA.far` com folga: da borda da vila, o lado oposto da cúpula ainda precisa aparecer. */
+const SKY_RADIUS = 200
 const FOG = { near: 48, far: 135 } as const
 const CLOUD_HEIGHT = 52
 const CLOUDS: readonly Placement[] = [
