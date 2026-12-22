@@ -7,15 +7,6 @@
   background: #7fd04a;
 }
 
-.scene {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 68% 60%;
-}
-
 /* Placa de madeira: tábuas horizontais e moldura em degraus, como os blocos da vila. */
 .sign {
   position: relative;
@@ -91,13 +82,6 @@
     display: block;
     min-height: 0;
     padding: 0 1rem 2.5rem;
-  }
-
-  .scene {
-    position: static;
-    width: calc(100% + 2rem);
-    height: 17rem;
-    margin: 0 -1rem -2.5rem;
   }
 
   .sign {
