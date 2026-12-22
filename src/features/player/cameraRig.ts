@@ -4,9 +4,9 @@ import { orbitPosition, viewPitch, viewYaw, type OrbitState } from './orbitCamer
 const ENTRY_SECONDS = 1.3
 const UP = new Vector3(0, 1, 0)
 
-/** Aplica a órbita à câmera e faz a passagem suave a partir do enquadramento de apresentação. */
+/** Aplica a órbita à câmera e faz a passagem suave a partir do enquadramento anterior. */
 export class CameraRig {
-  private readonly from = { position: new Vector3(), rotation: new Quaternion(), fov: 0, shiftX: 0 }
+  private readonly from = { position: new Vector3(), rotation: new Quaternion(), fov: 0, shiftX: 0, shiftY: 0 }
   private readonly target = new Vector3()
   private progress = 1
 
@@ -21,6 +21,7 @@ export class CameraRig {
     if (camera instanceof PerspectiveCamera) {
       this.from.fov = camera.fov
       this.from.shiftX = camera.view?.offsetX ?? 0
+      this.from.shiftY = camera.view?.offsetY ?? 0
     }
     this.progress = instant ? 1 : 0
   }
@@ -48,7 +49,7 @@ export class CameraRig {
     const { width, height } = size
     if (t < 1) {
       camera.fov = this.from.fov + (fov - this.from.fov) * t
-      camera.setViewOffset(width, height, this.from.shiftX * (1 - t), 0, width, height)
+      camera.setViewOffset(width, height, this.from.shiftX * (1 - t), this.from.shiftY * (1 - t), width, height)
     } else if (camera.fov !== fov || camera.view?.enabled) {
       camera.fov = fov
       camera.clearViewOffset()

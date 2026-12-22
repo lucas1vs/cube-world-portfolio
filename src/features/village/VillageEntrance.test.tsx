@@ -6,11 +6,13 @@ import { farewellLines, tourLines } from '../../content/clinicagent/tour.ts'
 import * as pfmBook from '../../content/pfm/book.ts'
 import * as pfmQuestions from '../../content/pfm/questions.ts'
 import * as pfmTour from '../../content/pfm/tour.ts'
+import { ADVENTURER_ROSTER } from '../player/roster.ts'
 import type { VillageCanvasProps } from './scene/VillageCanvas.tsx'
 
 interface FakeScene {
   fails: boolean
   mode?: string
+  visitor?: VillageCanvasProps['visitor']
   setVisible?: (visible: boolean) => void
   setNearby?: (id: 'nurse' | 'banker' | 'trainer' | null) => void
 }
@@ -19,7 +21,7 @@ const scene: FakeScene = vi.hoisted(() => ({ fails: false }))
 vi.mock('./scene/VillageCanvas.tsx', async () => {
   const { useEffect } = await import('react')
   return {
-    default: function FakeCanvas({ exploration, onNearbyChange, onVisibleChange }: VillageCanvasProps) {
+    default: function FakeCanvas({ exploration, visitor, onNearbyChange, onVisibleChange }: VillageCanvasProps) {
       if (scene.fails) throw new Error('WebGL indisponível')
       useEffect(() => {
         scene.setVisible = onVisibleChange
@@ -28,6 +30,7 @@ vi.mock('./scene/VillageCanvas.tsx', async () => {
       }, [onNearbyChange, onVisibleChange])
       useEffect(() => {
         scene.mode = exploration.mode
+        scene.visitor = visitor
       })
       return <canvas data-testid="cena" />
     },
@@ -122,14 +125,108 @@ test('se a GPU perder a cena, volta para a ilustração até ela ser recuperada'
   expect(claims3D()).toBe(true)
 })
 
-async function openControls() {
+async function openCharacterSelect() {
   vi.stubGlobal('WebGL2RenderingContext', class {})
   const view = await renderEntrance()
   await screen.findByTestId('cena')
   fireEvent.click(enterButton())
   return view
 }
+const nickname = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Seu apelido' })
+const typeNickname = (value: string) => fireEvent.change(nickname(), { target: { value } })
+const pick = (name: string) => fireEvent.click(screen.getByRole('radio', { name }))
+const startAdventure = () => fireEvent.click(screen.getByRole('button', { name: 'Entrar na aventura' }))
+
+async function openControls() {
+  const view = await openCharacterSelect()
+  typeNickname('Lucas')
+  startAdventure()
+  return view
+}
 const explore = () => fireEvent.click(screen.getByRole('button', { name: 'Explorar' }))
+
+describe('escolha do aventureiro', () => {
+  test('aparece antes da vila, com oito opções em dois grupos e uma já escolhida', async () => {
+    await openCharacterSelect()
+    expect(screen.getByRole('heading', { name: 'Escolha seu aventureiro' })).toBeTruthy()
+    for (const group of ['Heróis', 'Heroínas'])
+      expect(within(screen.getByRole('group', { name: group })).getAllByRole('radio')).toHaveLength(4)
+    expect(screen.getAllByRole<HTMLInputElement>('radio').filter(({ checked }) => checked)).toHaveLength(1)
+    expect(document.activeElement).toBe(screen.getByRole('radio', { name: 'Cavaleiro' }))
+    expect(controls()).toBeNull()
+    expect(scene.mode).toBe('customizing')
+  })
+
+  test('cada escolha chega na hora ao personagem da cena, e só uma fica marcada', async () => {
+    await openCharacterSelect()
+    for (const { id, name } of ADVENTURER_ROSTER) {
+      pick(name)
+      expect(scene.visitor?.look.adventurer).toBe(id)
+      expect(screen.getAllByRole<HTMLInputElement>('radio').filter(({ checked }) => checked).map(({ value }) => value)).toEqual([id])
+    }
+    typeNickname('  Ana  ')
+    expect(scene.visitor?.look.nickname).toBe('Ana')
+  })
+
+  test('os botões giram o personagem para os dois lados', async () => {
+    await openCharacterSelect()
+    fireEvent.click(screen.getByRole('button', { name: 'Girar para a direita' }))
+    expect(scene.visitor?.turn).toBeGreaterThan(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Girar para a esquerda' }))
+    expect(scene.visitor?.turn).toBeCloseTo(0)
+  })
+
+  test.each(['', '    ', '...'])('com o apelido "%s", não entra na vila e diz o que falta', async (value) => {
+    await openCharacterSelect()
+    typeNickname(value)
+    startAdventure()
+    expect(controls()).toBeNull()
+    expect(scene.mode).toBe('customizing')
+    expect(nickname().getAttribute('aria-invalid')).toBe('true')
+    expect(document.activeElement).toBe(nickname())
+
+    typeNickname('Lu')
+    expect(nickname().getAttribute('aria-invalid')).toBe('false')
+    startAdventure()
+    expect(controls()).not.toBeNull()
+  })
+
+  test('o personagem e o apelido entram na vila e continuam depois de explorar, pausar e voltar', async () => {
+    await openCharacterSelect()
+    pick('Druida')
+    typeNickname(' Lia  da Mata ')
+    startAdventure()
+    const look = { adventurer: 'druid', nickname: 'Lia da Mata' }
+    expect([scene.mode, scene.visitor?.look]).toEqual(['paused', look])
+    explore()
+    expect([scene.mode, scene.visitor?.look]).toEqual(['exploring', look])
+    act(() => setPointer(null))
+    expect(scene.visitor?.look).toEqual(look)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar à entrada' }))
+    fireEvent.click(enterButton())
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Druida' }).checked).toBe(true)
+    expect(nickname().value).toBe('Lia da Mata')
+  })
+
+  test('digitar as teclas da vila no apelido não abre conversa nem livro', async () => {
+    await openCharacterSelect()
+    act(() => scene.setNearby?.('nurse'))
+    for (const code of ['KeyE', 'KeyL', 'KeyW']) fireEvent.keyDown(nickname(), { code })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(scene.mode).toBe('customizing')
+  })
+
+  test('Voltar leva à entrada, e perder a cena também', async () => {
+    await openCharacterSelect()
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }))
+    expect(scene.mode).toBe('presenting')
+    fireEvent.click(enterButton())
+    act(() => scene.setVisible?.(false))
+    expect(screen.queryByRole('radio')).toBeNull()
+    expect(enterButton().getAttribute('aria-disabled')).toBe('true')
+  })
+})
 
 describe('exploração', () => {
   test('mostra os controles antes de capturar o mouse, que só é pedido no clique seguinte', async () => {

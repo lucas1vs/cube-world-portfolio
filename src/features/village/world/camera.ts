@@ -1,3 +1,4 @@
+import type { StageArea } from '../../character-select/stageArea.ts'
 import type { Vec3 } from '../voxel/quads.ts'
 
 /** Câmera em terceira pessoa: atrás do alvo, um pouco acima e levemente inclinada para baixo. */
@@ -11,6 +12,21 @@ export const CAMERA = {
   lookAhead: 10,
   lookHeight: 3,
 } as const
+
+/** Câmera da escolha: perto do personagem, quase na altura dele e com a vila ao fundo. */
+const PREVIEW = {
+  /** Espaço que o personagem ocupa com chapéu, arma e apelido, em unidades. */
+  width: 3.3,
+  height: 3.75,
+  distance: { min: 6.5, max: 9.5 },
+  /** Acima do centro do personagem, para o chão aparecer em volta dele. */
+  rise: 0.85,
+  /** Um pouco de lado, para a estrada correr na diagonal atrás do personagem. */
+  yaw: 0.24,
+} as const
+
+/** Para onde o personagem olha na escolha: três quartos de frente, com arma e rosto à mostra. */
+export const previewFacing = (heading: number) => heading + PREVIEW.yaw + Math.PI + 0.3
 
 interface CameraPose {
   position: Vec3
@@ -48,5 +64,24 @@ export function cameraPose([x, y, z]: Vec3, heading: number): CameraPose {
   return {
     position: [x - forwardX * CAMERA.distance, y + CAMERA.height, z - forwardZ * CAMERA.distance],
     lookAt: [x + forwardX * CAMERA.lookAhead, y + CAMERA.lookHeight, z + forwardZ * CAMERA.lookAhead],
+  }
+}
+
+/**
+ * Enquadra o personagem inteiro dentro de `stage`, a parte da tela que os controles deixam livre.
+ * A lente se fecha antes de a câmera se afastar, para o rosto não ficar distorcido.
+ */
+export function framePreview([x, y, z]: Vec3, heading: number, width: number, height: number, stage: StageArea) {
+  const pixelsPerUnit = Math.max(1, Math.min(stage.width / PREVIEW.width, stage.height / PREVIEW.height))
+  const halfHeight = height / 2 / pixelsPerUnit
+  const distance = clamp(PREVIEW.distance.min, halfHeight * 2.7, PREVIEW.distance.max)
+  const angle = heading + PREVIEW.yaw
+  const center = y + PREVIEW.height / 2 - 0.15
+  return {
+    position: [x + Math.sin(angle) * distance, center + PREVIEW.rise, z + Math.cos(angle) * distance] as Vec3,
+    lookAt: [x, center, z] as Vec3,
+    fov: (2 * Math.atan(halfHeight / distance) * 180) / Math.PI,
+    shiftX: width / 2 - (stage.x + stage.width / 2),
+    shiftY: height / 2 - (stage.y + stage.height / 2),
   }
 }

@@ -1,68 +1,36 @@
-import { characterPart as part, type CharacterPart } from './characterPart.ts'
-
-/** Partes que se movem separadas. As mãos e os pés são soltos do corpo, como nas silhuetas da seleção. */
-export type AdventurerPart = 'body' | 'leftHand' | 'rightHand' | 'leftFoot' | 'rightFoot'
+import { characterPart, type CharacterPart } from './characterPart.ts'
+import { MEN } from './models/men.ts'
+import { ADVENTURER_PARTS, type AdventurerDrawing, type AdventurerPart, type PartDrawing } from './models/parts.ts'
+import { WOMEN } from './models/women.ts'
+import type { AdventurerId } from './roster.ts'
 
 export type AdventurerParts = Record<AdventurerPart, CharacterPart>
 
-const skin = 0xf2bd8f
-const hair = 0x7a4524
-const steel = 0xc4ccd6
-const steelDark = 0x8e98a6
-const tunic = 0x2f7fd1
-const tunicDark = 0x2563a8
-const leather = 0x7a4a28
-const gold = 0xf7bf35
-const crest = 0xe0483e
+/** Desenho de cada personagem do elenco. Falta ou sobra de algum é erro de tipo. */
+export const ADVENTURERS: Record<AdventurerId, () => AdventurerDrawing> = { ...MEN, ...WOMEN }
 
-const boot = (x: number) =>
-  part([x, 0, -3], [3, 3, 5], (grid) => {
-    grid.box(0, 0, 0, 3, 3, 5, leather)
-    grid.box(0, 2, 0, 3, 1, 5, 0x935d35)
+const buildPart = ({ origin, size, draw }: PartDrawing) =>
+  characterPart(origin, size, (grid) => {
+    const [ox, oy, oz] = origin
+    draw((x, y, z, w, h, d, paint) => grid.box(x - ox, y - oy, z - oz, w, h, d, paint))
   })
 
-/** Espadachim: mesmos volumes da silhueta `adventurer-sword.svg`, agora com cores e rosto. */
-function buildSwordsman(): AdventurerParts {
-  return {
-    body: part([-7, 4, -5], [14, 19, 13], (grid) => {
-      // Tronco com cinto e capa curta.
-      grid.box(3, 0, 3, 8, 6, 5, tunic)
-      grid.box(3, 1, 3, 8, 1, 5, leather)
-      grid.box(6, 1, 3, 2, 1, 1, gold)
-      grid.box(3, 0, 8, 8, 6, 1, crest)
-      // Cabeça, com cabelo atrás e dos lados.
-      grid.box(1, 6, 1, 12, 10, 10, skin)
-      grid.box(1, 7, 7, 12, 9, 4, hair)
-      for (const x of [1, 12]) grid.box(x, 9, 3, 1, 7, 4, hair)
-      for (const x of [4, 9]) grid.box(x, 8, 1, 1, 3, 1, 0x2b2320)
-      // Elmo com aba e crista.
-      grid.box(0, 12, 0, 14, 5, 12, steel)
-      grid.box(0, 12, 0, 14, 1, 12, steelDark)
-      grid.box(6, 12, 0, 2, 5, 1, gold)
-      grid.box(6, 17, 1, 2, 2, 10, crest)
-    }),
-    rightHand: part([6, 3, -5], [3, 19, 6], (grid) => {
-      grid.box(0, 2, 3, 3, 3, 3, skin)
-      grid.box(0, 2, 5, 3, 3, 1, tunicDark)
-      // Espada erguida à frente da mão.
-      grid.box(1, 1, 2, 1, 4, 1, leather)
-      grid.box(0, 5, 2, 3, 1, 1, gold)
-      grid.box(1, 6, 2, 1, 12, 1, steel)
-    }),
-    leftHand: part([-9, 2, -4], [5, 8, 5], (grid) => {
-      grid.box(2, 3, 2, 3, 3, 3, skin)
-      grid.box(2, 3, 4, 3, 3, 1, tunicDark)
-      // Escudo com borda de metal.
-      grid.box(0, 0, 1, 5, 8, 1, steelDark)
-      grid.box(1, 1, 1, 3, 6, 1, tunic)
-      grid.box(2, 3, 0, 1, 2, 1, gold)
-    }),
-    leftFoot: boot(-4),
-    rightFoot: boot(1),
-  }
+/** Altura do personagem com chapéu ou penteado, para o apelido nunca ficar por cima deles. */
+export function adventurerHeight(id: AdventurerId) {
+  const { geometry, position } = adventurerParts(id).body
+  geometry.computeBoundingBox()
+  return position[1] + (geometry.boundingBox?.max.y ?? 0)
 }
 
-/** Personagens disponíveis. A futura seleção só precisa escolher uma destas chaves. */
-export const ADVENTURERS = { sword: buildSwordsman } satisfies Record<string, () => AdventurerParts>
+const built = new Map<AdventurerId, AdventurerParts>()
 
-export type AdventurerId = keyof typeof ADVENTURERS
+/** Malhas de um personagem. São montadas na primeira escolha e reaproveitadas ao voltar a ele. */
+export function adventurerParts(id: AdventurerId): AdventurerParts {
+  let parts = built.get(id)
+  if (!parts) {
+    const drawing = ADVENTURERS[id]()
+    parts = Object.fromEntries(ADVENTURER_PARTS.map((name) => [name, buildPart(drawing[name])])) as AdventurerParts
+    built.set(id, parts)
+  }
+  return parts
+}

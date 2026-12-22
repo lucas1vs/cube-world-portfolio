@@ -45,7 +45,7 @@ O código fica em `src/`, separado por responsabilidade. As pastas são criadas 
 | `shared/` | Componentes usados por mais de uma funcionalidade |
 | `test/` | Configuração dos testes |
 
-Já existem `village/` (tela de entrada e vila 3D), `player/` (personagem, controles e câmera), `npcs/` (moradores), `interaction/` (teclas disponíveis na vila), `dialogue/` (caixa de conversa), `book/` (livro), `guided-tour/` (visitas guiadas do ClinicAgent e do PFM), `character-select/` (espaço reservado) e `quick-access/` (menu, projetos, sobre e contato).
+Já existem `village/` (tela de entrada e vila 3D), `player/` (personagem, controles e câmera), `npcs/` (moradores), `interaction/` (teclas disponíveis na vila), `dialogue/` (caixa de conversa), `book/` (livro), `guided-tour/` (visitas guiadas do ClinicAgent e do PFM), `character-select/` (escolha do aventureiro e do apelido) e `quick-access/` (menu, projetos, sobre e contato).
 
 ### Vila 3D
 
@@ -78,12 +78,29 @@ Para mudar a vila de lugar ou acrescentar objetos, comece por `world/layout.ts`.
 | `orbitCamera.ts` | Câmera orbital: giro, zoom, acompanhamento e obstáculos |
 | `cameraRig.ts` | Aplica a órbita à câmera e faz a passagem a partir da apresentação |
 | `Player.tsx` | Coordena tudo em um único ponto de cada quadro |
-| `adventurers.ts`, `Adventurer.tsx` | Modelos dos personagens e sua representação na cena |
+| `roster.ts` | Elenco: chave, nome e grupo dos oito aventureiros |
+| `models/` | Desenho em blocos de cada aventureiro e as medidas comuns |
+| `adventurers.ts`, `Adventurer.tsx` | Malhas dos personagens e sua representação na cena |
+| `visitorLook.ts` | Escolha do visitante e regras do apelido |
+| `NameTag.tsx` | Apelido acima do personagem |
 | `walkableWorld.ts` | Contrato entre o personagem e o lugar onde ele está |
 
 Controles: WASD ou setas para caminhar, mouse para olhar, rolagem para aproximar, E para conversar e Esc para pausar.
 
-Para um novo obstáculo bloquear a passagem, inclua a posição em `world/layout.ts` e a medida em `world/explorable.ts`. O controlador não muda. Um novo personagem é uma entrada em `ADVENTURERS`.
+Para um novo obstáculo bloquear a passagem, inclua a posição em `world/layout.ts` e a medida em `world/explorable.ts`. O controlador não muda.
+
+### Escolha do aventureiro
+
+"Entrar na vila" abre a escolha, com quatro heróis e quatro heroínas, e o apelido. A prévia não é uma cena à parte: é o próprio personagem da vila, no ponto de chegada, visto por outra câmera.
+
+| Caminho em `src/features/` | Responsabilidade |
+| --- | --- |
+| `character-select/CharacterSelect.tsx` | Opções, apelido, giro da prévia e medida da área livre da tela |
+| `character-select/portraits/` | Retratos das opções, gerados dos próprios modelos |
+| `village/scene/CustomizationCamera.tsx` | Aproxima a câmera e mantém o personagem na área livre |
+| `village/world/camera.ts` | Cálculo desse enquadramento (`framePreview`) |
+
+Para um novo aventureiro, inclua-o em `roster.ts`, desenhe-o em `player/models/`, rode `npm run generate:art` e acrescente o retrato em `portraits.ts`. O TypeScript acusa o que faltar, e `adventurers.test.ts` confere partes, escala e blocos cortados.
 
 ### Moradores
 
@@ -142,4 +159,7 @@ O conteúdo segue o repositório de cada projeto. Quando um deles mudar, revise 
 - **Um só lugar por vez na visita:** a conversa e o livro são valores do mesmo estado, então não há como aparecerem juntos. Uma ação que não vale no lugar atual é ignorada.
 - **A conversa solta o mouse:** as opções funcionam com teclado, mouse e leitor de tela. Ao fechar, a captura volta no mesmo gesto; se o navegador recusar, a placa de pausa permite continuar.
 - **L abre o livro mais à mão:** o do guia ao lado, se ele já o entregou, ou o último lido. Com os dois livros, o aviso na tela diz qual é.
+- **Uma só cena para a escolha e a vila:** o modelo da prévia é o mesmo que depois anda, com a mesma luz e o mesmo contexto de GPU. A entrada só troca de câmera, sem carregar nada.
+- **Elenco separado dos modelos:** a tela de escolha usa só nomes e retratos, então o Three.js continua fora do carregamento inicial.
+- **O aventureiro e o apelido não são salvos:** valem até a página ser recarregada.
 - **As visitas não são salvas:** o ponto da conversa e os livros valem até a página ser recarregada.

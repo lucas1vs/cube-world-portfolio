@@ -1,4 +1,3 @@
-import { AdventurerSlots } from '../features/character-select/AdventurerSlots.tsx'
 import { AboutSection } from '../features/quick-access/AboutSection.tsx'
 import { ContactSection } from '../features/quick-access/ContactSection.tsx'
 import { ProjectsSection } from '../features/quick-access/ProjectsSection.tsx'
@@ -17,7 +16,6 @@ export function App() {
       </header>
       <main id="conteudo" tabIndex={-1}>
         <VillageEntrance />
-        <AdventurerSlots />
         <ProjectsSection />
         <AboutSection />
         <ContactSection />
