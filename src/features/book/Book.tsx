@@ -10,16 +10,18 @@ export interface BookChapter {
   links?: readonly { label: string; href: string }[]
 }
 
-interface BookProps {
+export interface BookProps {
   title: string
   chapters: readonly BookChapter[]
   current: number
+  /** Capa: vermelha ou de couro com cantos dourados, como um livro-caixa. */
+  cover?: 'red' | 'ledger'
   onTurnTo: (chapter: number) => void
   onClose: () => void
 }
 
 /** Livro aberto: o sumário fica na página esquerda e o capítulo, na direita. */
-export function Book({ title, chapters, current, onTurnTo, onClose }: BookProps) {
+export function Book({ title, chapters, current, cover = 'red', onTurnTo, onClose }: BookProps) {
   const page = useRef<HTMLElement>(null)
   const chapter = chapters[current]
   const last = chapters.length - 1
@@ -55,7 +57,7 @@ export function Book({ title, chapters, current, onTurnTo, onClose }: BookProps)
 
   return (
     <div className={styles.stage}>
-      <div className={styles.book} role="dialog" aria-labelledby="livro-titulo">
+      <div className={styles.book} data-cover={cover} role="dialog" aria-labelledby="livro-titulo">
         <div className={styles.contents}>
           <h2 id="livro-titulo" className={styles.title}>
             {title}

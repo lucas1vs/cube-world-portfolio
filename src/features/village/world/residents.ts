@@ -8,7 +8,7 @@ export const RESIDENTS: readonly NpcPlan[] = [
   // Na beira do caminho, ao lado da marquise da clínica.
   { id: 'nurse', at: [-10.4, -0.9], heading: Math.PI + 0.45, actions: ['notes', 'greet', 'survey'] },
   // No alto da escadaria, diante da porta do cofre.
-  { id: 'banker', at: [-4.3, -21.6], heading: Math.PI - 0.15, actions: ['survey', 'watch'] },
+  { id: 'banker', at: [-4.3, -21.6], heading: Math.PI - 0.15, actions: ['ledger', 'survey'] },
   // No meio do tablado, entre o supino e as anilhas.
   { id: 'trainer', at: [15.2, -1.5], heading: Math.PI + 0.2, actions: ['stretch', 'curl'] },
   // Da estrada até o banco, contornando a fonte por um lado na ida e pelo outro na volta.

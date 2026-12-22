@@ -153,6 +153,9 @@ export const SIGNPOST: Placement = { at: [4.3, 5.4] }
 export const BARRELS: readonly Placement[] = [{ at: [-10.3, 23] }, { at: [-11.2, 22.4], scale: 0.85 }]
 export const CRATES: readonly Placement[] = [{ at: [10.4, 22.9] }, { at: [11.5, 22.5], scale: 0.8, turns: 1 }]
 
+/** Escrivaninha do banqueiro, no alto da escadaria, ao lado da porta do cofre. */
+export const LEDGER_DESK: Placement = { at: [-1.9, -22.15] }
+
 /** Bandeiras: uma por construção, na cor dela, e duas no alto do portal. */
 export const FLAGS: readonly (Placement & { color: number; stripe: number })[] = [
   { at: [-17.4, 2.6], color: 0x2ab5aa, stripe: 0xfbfaf3 },

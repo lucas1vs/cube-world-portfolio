@@ -8,11 +8,14 @@ const card = (name: string) => {
   return within(article)
 }
 
-test.each(['ClinicAgent', 'PFM'])('%s mostra o estágio real e o repositório', (name) => {
+test.each(['ClinicAgent', 'PFM'])('%s aparece como concluído, com recursos, decisões e repositório, sem etapas pendentes', (name) => {
   render(<ProjectsSection />)
 
-  expect(card(name).getByText('Em desenvolvimento')).toBeTruthy()
-  expect(card(name).getByText('Próximas etapas')).toBeTruthy()
+  expect(card(name).getByText('Concluído')).toBeTruthy()
+  expect(card(name).getByText('Principais recursos')).toBeTruthy()
+  expect(card(name).getByText('Decisões técnicas')).toBeTruthy()
+  expect(card(name).queryByText('Em desenvolvimento')).toBeNull()
+  expect(card(name).queryByText('Próximas etapas')).toBeNull()
   expect(card(name).getByRole('link').getAttribute('href')).toBe(`https://github.com/lucas1vs/${name}`)
 })
 

@@ -1,5 +1,4 @@
-import { questions, questionsIntro } from '../../content/clinicagent/questions.ts'
-import { farewellLines, greetings, tourLines } from '../../content/clinicagent/tour.ts'
+import type { TourContent } from '../../content/guidedTour.ts'
 import type { VisitAction, VisitState } from './visit.ts'
 
 export interface Choice {
@@ -21,8 +20,11 @@ export interface Speech {
 const NEXT = 'Continuar'
 const goodbye: Choice = { label: 'Até logo', action: { type: 'leave' } }
 
-/** O que a enfermeira diz no momento atual, ou `null` quando ela não está falando. */
-export function currentSpeech({ place, asked, hasBook }: VisitState): Speech | null {
+/** O que o guia diz no momento atual, ou `null` quando ele não está falando. */
+export function currentSpeech(
+  { farewellLines, greetings, questions, questionsIntro, tourLines }: TourContent,
+  { place, asked, hasBook }: VisitState,
+): Speech | null {
   switch (place.at) {
     case 'away':
     case 'book':

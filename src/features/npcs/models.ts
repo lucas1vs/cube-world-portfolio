@@ -115,13 +115,14 @@ function buildNurse(): NpcModel {
   }
 }
 
-/** Banco: cartola, monóculo, bigode, casaca com cauda, bengala e relógio de bolso. */
+/** Banco: livro-caixa junto ao peito, cartola, monóculo, bigode, casaca com cauda, relógio de bolso e bengala. */
 function buildBanker(): NpcModel {
   const skin = 0xf4cba6
   const coat = 0x6b4128
   const coatDark = 0x50301f
   const vest = 0xdca038
   const mustache = 0xb9b4a6
+  const ledger = 0x8a3f24
   return {
     body: characterPart([-6, 1, -4], [12, 10, 11], (grid) => {
       grid.box(2, 3, 2, 8, 7, 5, coat)
@@ -131,8 +132,10 @@ function buildBanker(): NpcModel {
       grid.box(4, 9, 1, 4, 1, 1, white)
       grid.box(5, 7, 0, 2, 2, 1, 0x2f5597)
       for (const y of [4, 6]) grid.set(5, y, 0, gold)
-      // Corrente do relógio e cauda da casaca.
-      grid.box(6, 5, 0, 2, 1, 1, gold)
+      // Relógio de bolso preso ao colete pela corrente, e cauda da casaca.
+      grid.box(6, 6, 0, 2, 1, 1, goldDark)
+      grid.box(7, 4, 0, 2, 2, 1, gold)
+      grid.set(7, 5, 0, white)
       grid.box(2, 3, 7, 8, 7, 1, coat)
       for (const x of [2, 7]) grid.box(x, 0, 7, 3, 5, 2, coatDark)
     }),
@@ -154,12 +157,17 @@ function buildBanker(): NpcModel {
       grid.box(x + 2, y + 10, z + 1, 8, 2, 8, gold)
     }),
     leftHand: hand(-1, white, coatDark, (grid) => {
-      // Relógio de bolso aberto na palma.
-      grid.box(3, 9, 5, 5, 3, 1, gold)
-      grid.box(4, 8, 5, 3, 5, 1, gold)
-      grid.box(4, 9, 6, 3, 3, 1, white)
-      grid.box(5, 10, 6, 1, 2, 1, ironDark)
-      grid.set(5, 13, 5, goldDark)
+      // Livro-caixa: folhas entre duas capas de couro, lombada com frisos, cantoneiras, moeda e fita.
+      grid.box(1, 3, 2, 9, 11, 4, ledger)
+      grid.box(1, 4, 3, 8, 9, 2, paper)
+      grid.box(1, 13, 3, 8, 1, 2, paper)
+      grid.box(1, 3, 3, 8, 1, 2, paper)
+      for (const y of [5, 11]) grid.box(9, y, 2, 1, 1, 4, gold)
+      for (const [x, y] of [[1, 3], [1, 12], [7, 3], [7, 12]] as const) grid.box(x, y, 2, 2, 2, 1, gold)
+      grid.box(4, 6, 1, 3, 5, 1, gold)
+      grid.box(3, 7, 1, 5, 3, 1, gold)
+      grid.box(5, 7, 1, 1, 3, 1, goldDark)
+      grid.box(3, 1, 3, 1, 3, 1, 0xc23b34)
     }),
     rightHand: hand(1, white, coatDark, (grid) => {
       grid.box(5, 1, 5, 1, 10, 1, coatDark)

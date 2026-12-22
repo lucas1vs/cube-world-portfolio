@@ -2,7 +2,7 @@ import type { NpcId } from '../../npcs/models.ts'
 import { RESIDENTS } from './residents.ts'
 
 /** Distância até onde se pode conversar com um morador. Quem não está aqui não conversa. */
-const TALK_REACH: Partial<Record<NpcId, number>> = { nurse: 3 }
+const TALK_REACH: Partial<Record<NpcId, number>> = { nurse: 3, banker: 3 }
 
 const talkers = RESIDENTS.flatMap(({ id, at, route }) => {
   const reach = TALK_REACH[id]

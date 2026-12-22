@@ -45,7 +45,7 @@ O código fica em `src/`, separado por responsabilidade. As pastas são criadas 
 | `shared/` | Componentes usados por mais de uma funcionalidade |
 | `test/` | Configuração dos testes |
 
-Já existem `village/` (tela de entrada e vila 3D), `player/` (personagem, controles e câmera), `npcs/` (moradores), `interaction/` (teclas disponíveis na vila), `dialogue/` (caixa de conversa), `book/` (livro), `clinic-tour/` (visita guiada do ClinicAgent), `character-select/` (espaço reservado) e `quick-access/` (menu, projetos, sobre e contato).
+Já existem `village/` (tela de entrada e vila 3D), `player/` (personagem, controles e câmera), `npcs/` (moradores), `interaction/` (teclas disponíveis na vila), `dialogue/` (caixa de conversa), `book/` (livro), `guided-tour/` (visitas guiadas do ClinicAgent e do PFM), `character-select/` (espaço reservado) e `quick-access/` (menu, projetos, sobre e contato).
 
 ### Vila 3D
 
@@ -98,21 +98,26 @@ Para um novo obstáculo bloquear a passagem, inclua a posição em `world/layout
 
 Tudo o que se move sozinho deve ler `villageClock`, e não o tempo do quadro. É isso que faz a pausa valer para a vila inteira.
 
-### Visita guiada do ClinicAgent
+### Visitas guiadas
 
-Perto da enfermeira, E inicia a conversa. Ela apresenta o projeto, responde a perguntas e entrega um livro, que reabre com L ou falando com ela.
+Perto da enfermeira ou do banqueiro, E inicia a conversa. A enfermeira apresenta o ClinicAgent, e o banqueiro, o PFM. Cada um responde a perguntas e entrega o próprio livro, que reabre com L ou falando com ele.
 
 | Caminho em `src/` | Responsabilidade |
 | --- | --- |
-| `content/clinicagent/` | Falas, perguntas e capítulos, em dados sem React |
-| `features/clinic-tour/visit.ts` | Estados e transições da visita, em uma função pura |
-| `features/clinic-tour/conversation.ts` | Traduz o estado em fala e opções |
-| `features/clinic-tour/useClinicTour.ts` | Liga a visita às teclas e à captura do mouse |
-| `features/clinic-tour/ClinicTour.tsx` | Mostra a conversa ou o livro, nunca os dois |
-| `features/dialogue/`, `features/book/` | Caixa de conversa e livro, sem conhecer o ClinicAgent |
+| `content/guidedTour.ts` | Formato do conteúdo de uma visita |
+| `content/clinicagent/`, `content/pfm/` | Falas, perguntas e capítulos de cada projeto, em dados sem React |
+| `features/guided-tour/guides.ts` | Quem apresenta cada projeto: nome, retrato, conteúdo e capa do livro |
+| `features/guided-tour/visit.ts` | Estados e transições de uma visita, em uma função pura |
+| `features/guided-tour/tours.ts` | Uma visita independente por guia, só uma aberta por vez, e o livro que L abre |
+| `features/guided-tour/conversation.ts` | Traduz o estado em fala e opções |
+| `features/guided-tour/useGuidedTours.ts` | Liga as visitas às teclas e à captura do mouse |
+| `features/guided-tour/GuidedTour.tsx` | Mostra a conversa ou o livro, nunca os dois |
+| `features/dialogue/`, `features/book/` | Caixa de conversa e livro, sem conhecer os projetos |
 | `features/village/world/interactions.ts` | Quem conversa e a que distância |
 
-O conteúdo segue o repositório do ClinicAgent. Quando ele mudar, revise `content/clinicagent/`: o que ainda não existe deve continuar sendo apresentado como plano.
+Para uma nova visita, escreva o conteúdo em `content/`, acrescente o morador em `guides.ts` e o alcance em `interactions.ts`. `content/guidedTour.test.ts` confere o tamanho dos textos.
+
+O conteúdo segue o repositório de cada projeto. Quando um deles mudar, revise a pasta correspondente: o que ainda não existe nunca deve aparecer como pronto.
 
 ## Decisões técnicas
 
@@ -136,4 +141,5 @@ O conteúdo segue o repositório do ClinicAgent. Quando ele mudar, revise `conte
 - **Vento, água e bandeiras na GPU:** cada planta se inclina no shader, sem custo de CPU. As sombras da vila continuam calculadas uma vez, por isso o balanço das copas é pequeno e os tecidos não projetam sombra.
 - **Um só lugar por vez na visita:** a conversa e o livro são valores do mesmo estado, então não há como aparecerem juntos. Uma ação que não vale no lugar atual é ignorada.
 - **A conversa solta o mouse:** as opções funcionam com teclado, mouse e leitor de tela. Ao fechar, a captura volta no mesmo gesto; se o navegador recusar, a placa de pausa permite continuar.
-- **A visita não é salva:** o ponto da conversa e o livro valem até a página ser recarregada.
+- **L abre o livro mais à mão:** o do guia ao lado, se ele já o entregou, ou o último lido. Com os dois livros, o aviso na tela diz qual é.
+- **As visitas não são salvas:** o ponto da conversa e os livros valem até a página ser recarregada.

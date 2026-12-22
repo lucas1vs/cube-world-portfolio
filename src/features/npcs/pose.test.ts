@@ -81,7 +81,7 @@ test('parado, o morador respira e olha em volta, mas com movimentos pequenos', (
   expect(looks.size).toBeGreaterThan(3)
 })
 
-test.each<NpcAction>(['survey', 'lookout', 'greet', 'notes', 'watch', 'stretch', 'curl', 'basket'])(
+test.each<NpcAction>(['survey', 'lookout', 'greet', 'notes', 'ledger', 'stretch', 'curl', 'basket'])(
   'o gesto entra e sai sem saltos: %s',
   (action) => {
     const plan = keeper(action)

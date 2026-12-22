@@ -3,13 +3,16 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { chapters } from '../../content/clinicagent/book.ts'
 import { questions } from '../../content/clinicagent/questions.ts'
 import { farewellLines, tourLines } from '../../content/clinicagent/tour.ts'
+import * as pfmBook from '../../content/pfm/book.ts'
+import * as pfmQuestions from '../../content/pfm/questions.ts'
+import * as pfmTour from '../../content/pfm/tour.ts'
 import type { VillageCanvasProps } from './scene/VillageCanvas.tsx'
 
 interface FakeScene {
   fails: boolean
   mode?: string
   setVisible?: (visible: boolean) => void
-  setNearby?: (id: 'nurse' | null) => void
+  setNearby?: (id: 'nurse' | 'banker' | 'trainer' | null) => void
 }
 const scene: FakeScene = vi.hoisted(() => ({ fails: false }))
 
@@ -330,5 +333,138 @@ describe('visita à clínica', () => {
     act(() => scene.setVisible?.(false))
     expect(dialogue()).toBeNull()
     expect(enterButton()).toBeTruthy()
+  })
+})
+
+describe('visita ao banco', () => {
+  const press = (code: string) => fireEvent.keyDown(window, { code })
+  const dialogue = () => screen.queryByRole('dialog', { name: 'Conversa: Banqueiro' })
+  const book = (project: string) => screen.queryByRole('dialog', { name: `O livro do ${project}` })
+  const says = (text: string | undefined) => within(dialogue() ?? document.body).queryAllByText(text ?? '').length > 0
+  const choose = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
+  const chapter = () => screen.getByRole('heading', { level: 3 }).textContent
+  const approach = (id: Parameters<NonNullable<FakeScene['setNearby']>>[0]) => act(() => scene.setNearby?.(id))
+  const expectExploring = () => {
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(pointer.element).not.toBeNull()
+    expect(scene.mode).toBe('exploring')
+  }
+
+  async function meetBanker() {
+    await openControls()
+    explore()
+    approach('banker')
+  }
+  /** Conversa inteira só com E, sem responder a nenhuma pergunta. */
+  function receiveBook(lines: number, farewell: number) {
+    press('KeyE')
+    for (let i = 0; i < lines; i++) press('KeyE')
+    choose('Por enquanto é só')
+    for (let i = 0; i < farewell; i++) press('KeyE')
+  }
+  const receivePfmBook = () => receiveBook(pfmTour.tourLines.length, pfmTour.farewellLines.length)
+
+  test('E inicia a conversa com o banqueiro, com o aviso próprio dele', async () => {
+    await meetBanker()
+    expect(screen.getByText('Conversar com o banqueiro')).toBeTruthy()
+    press('KeyE')
+    expect(says(pfmTour.tourLines[0]?.text)).toBe(true)
+    expect(scene.mode).toBe('talking')
+    expect(pointer.element).toBeNull()
+  })
+
+  test('todas as falas avançam sem responder às perguntas, até o livro', async () => {
+    await meetBanker()
+    press('KeyE')
+    for (const { text } of pfmTour.tourLines) {
+      expect(says(text), text).toBe(true)
+      press('KeyE')
+    }
+    expect(says(pfmQuestions.questionsIntro.first)).toBe(true)
+    choose('Por enquanto é só')
+    for (const text of pfmTour.farewellLines) {
+      expect(says(text), text).toBe(true)
+      press('KeyE')
+    }
+    expect(dialogue()).toBeNull()
+    expect(book('PFM')).not.toBeNull()
+    expect(scene.mode).toBe('paused')
+  })
+
+  test('responder a uma pergunta leva à resposta e devolve à fala seguinte', async () => {
+    await meetBanker()
+    press('KeyE')
+    const line = pfmTour.tourLines.findIndex(({ aside }) => aside)
+    for (let i = 0; i < line; i++) press('KeyE')
+    choose(pfmTour.tourLines[line]?.aside?.question ?? '')
+    for (const text of pfmTour.tourLines[line]?.aside?.answer ?? []) {
+      expect(says(text)).toBe(true)
+      press('KeyE')
+    }
+    expect(says(pfmTour.tourLines[line + 1]?.text)).toBe(true)
+  })
+
+  test('o livro percorre os nove capítulos, fecha com Esc e reabre com L onde parou', async () => {
+    await meetBanker()
+    receivePfmBook()
+    for (const { title } of pfmBook.chapters) {
+      expect(chapter()).toBe(title)
+      press('ArrowRight')
+    }
+    expect(screen.getByRole('link', { name: /Ver o repositório/ }).getAttribute('href')).toBe('https://github.com/lucas1vs/PFM')
+    press('Escape')
+    expectExploring()
+
+    approach(null)
+    expect(screen.getByText('Abrir o livro')).toBeTruthy()
+    press('KeyL')
+    expect(chapter()).toBe(pfmBook.chapters.at(-1)?.title)
+  })
+
+  test('durante a conversa e a leitura, chegar perto de outro guia não muda nada', async () => {
+    await meetBanker()
+    press('KeyE')
+    approach('nurse')
+    press('KeyE')
+    expect(says(pfmTour.tourLines[1]?.text)).toBe(true)
+    press('Escape')
+    approach('banker')
+    press('KeyE')
+    choose('Começar de novo')
+    for (let i = 0; i < pfmTour.tourLines.length; i++) press('KeyE')
+    choose('Por enquanto é só')
+    for (let i = 0; i < pfmTour.farewellLines.length; i++) press('KeyE')
+    approach('nurse')
+    press('KeyE')
+    press('KeyL')
+    expect(book('PFM')).not.toBeNull()
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+  })
+
+  test('com os dois livros, o aviso diz qual L abre, e a visita da enfermeira começa do zero', async () => {
+    await meetBanker()
+    receivePfmBook()
+    press('Escape')
+    approach('nurse')
+    receiveBook(tourLines.length, farewellLines.length)
+    expect(book('ClinicAgent')).not.toBeNull()
+    press('Escape')
+
+    approach('banker')
+    expect(screen.getByText('Abrir o livro do PFM')).toBeTruthy()
+    press('KeyL')
+    expect(book('PFM')).not.toBeNull()
+    press('Escape')
+    approach('nurse')
+    press('KeyL')
+    expect(book('ClinicAgent')).not.toBeNull()
+  })
+
+  test('quem não é guia não oferece conversa', async () => {
+    await openControls()
+    explore()
+    approach('trainer')
+    press('KeyE')
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 })

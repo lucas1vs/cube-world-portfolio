@@ -1,14 +1,17 @@
 import { expect, test } from 'vitest'
+import { isGuide } from '../../guided-tour/guides.ts'
 import { NPC_RADIUS } from '../../npcs/behavior.ts'
 import { PLAYER } from '../../player/movement.ts'
 import { talkerNear } from './interactions.ts'
 import { SPAWN } from './layout.ts'
 import { RESIDENTS } from './residents.ts'
 
-test('só a enfermeira conversa, e só de perto', () => {
+test('só os guias conversam, e só de perto', () => {
   const touching = PLAYER.radius + NPC_RADIUS
-  for (const { id, at } of RESIDENTS) expect(talkerNear(at[0] + touching, at[1])).toBe(id === 'nurse' ? 'nurse' : null)
+  for (const { id, at } of RESIDENTS) {
+    const guide = isGuide(id)
+    expect(talkerNear(at[0] + touching, at[1])).toBe(guide ? id : null)
+    if (guide) expect(talkerNear(at[0] + 5, at[1])).toBeNull()
+  }
   expect(talkerNear(...SPAWN.at)).toBeNull()
-  const nurse = RESIDENTS.find(({ id }) => id === 'nurse')?.at ?? [0, 0]
-  expect(talkerNear(nurse[0] + 5, nurse[1])).toBeNull()
 })

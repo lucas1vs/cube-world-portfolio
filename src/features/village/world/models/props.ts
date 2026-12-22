@@ -79,6 +79,47 @@ export function buildCrate(): BufferGeometry {
   return buildVoxelGeometry(grid, { voxelSize: 0.125 })
 }
 
+/** Escrivaninha do banqueiro: livro-caixa aberto, livros guardados, tinteiro com pena, moedas e balança. */
+export function buildLedgerDesk(): BufferGeometry {
+  const grid = new VoxelGrid(21, 21, 9)
+  const { gold, goldDark, white } = palette
+  // Dois gaveteiros e um tampo com friso dourado.
+  for (const x of [1, 14]) {
+    grid.box(x, 0, 1, 6, 8, 7, wood)
+    grid.box(x, 0, 1, 6, 1, 7, woodDark)
+    for (const y of [2, 5]) {
+      grid.box(x + 1, y, 8, 4, 2, 1, woodLight)
+      grid.box(x + 2, y + 1, 8, 2, 1, 1, gold)
+    }
+  }
+  grid.box(7, 1, 1, 7, 7, 1, woodDark)
+  grid.box(0, 8, 0, 21, 1, 9, woodDark)
+  grid.box(0, 9, 0, 21, 1, 9, wood)
+  grid.box(0, 8, 8, 21, 1, 1, goldDark)
+  // Livro aberto, com as linhas das contas e a fita vermelha.
+  grid.box(5, 10, 2, 10, 1, 6, 0x8a3f24)
+  grid.box(6, 11, 2, 8, 1, 5, (x, _, z) => (x === 9 || x === 10 ? 0xe2cf9f : z % 2 ? 0x9a8a6a : 0xfff4d8))
+  grid.box(10, 11, 7, 1, 1, 1, 0xc23b34)
+  // Registros empilhados, com lombadas de cores diferentes.
+  for (const [i, color] of [0x2f5597, 0x8a3f24, 0x3c6b45].entries()) {
+    grid.box(0, 10 + i * 2, 1, 4, 2, 6, color)
+    grid.box(0, 10 + i * 2, 7, 4, 1, 1, i % 2 ? gold : goldDark)
+    grid.box(0, 11 + i * 2, 7, 4, 1, 1, color)
+  }
+  // Tinteiro e pena.
+  grid.box(4, 10, 0, 2, 2, 2, ironDark)
+  for (let i = 0; i < 4; i++) grid.box(5 + Math.floor(i / 2), 12 + i, 0, 1, 1, 1, white)
+  // Balança de pratos e uma pilha de moedas.
+  grid.box(15, 10, 1, 4, 1, 3, goldDark)
+  grid.box(17, 11, 2, 1, 8, 1, gold)
+  grid.box(13, 18, 2, 8, 1, 1, gold)
+  for (const x of [13, 20]) grid.box(x, 15, 2, 1, 3, 1, goldDark)
+  grid.box(12, 14, 1, 3, 1, 3, gold)
+  grid.box(18, 14, 1, 3, 1, 3, gold)
+  grid.box(17, 10, 5, 3, 3, 3, (_, y) => (y % 2 ? goldDark : gold))
+  return buildVoxelGeometry(grid, { voxelSize: 0.1 })
+}
+
 /** Medidas da grade da fonte, iguais na pedra e na água para as duas se encaixarem. */
 const FOUNTAIN_GRID = [27, 26, 27] as const
 const FOUNTAIN_OPTIONS = { voxelSize: 0.2, sunken: 1 } as const

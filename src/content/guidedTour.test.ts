@@ -1,0 +1,76 @@
+import { describe, expect, test } from 'vitest'
+import * as clinicBook from './clinicagent/book.ts'
+import * as clinicQuestions from './clinicagent/questions.ts'
+import * as clinicTour from './clinicagent/tour.ts'
+import type { TourContent } from './guidedTour.ts'
+import * as pfmBook from './pfm/book.ts'
+import * as pfmQuestions from './pfm/questions.ts'
+import * as pfmTour from './pfm/tour.ts'
+import { projects } from './projects.ts'
+
+const tours: { id: string; content: TourContent }[] = [
+  { id: 'clinicagent', content: { ...clinicTour, ...clinicQuestions, ...clinicBook } },
+  { id: 'pfm', content: { ...pfmTour, ...pfmQuestions, ...pfmBook } },
+]
+
+describe.each(tours)('conteúdo da visita: $id', ({ id, content }) => {
+  const { tourLines, questions, questionsIntro, greetings, farewellLines, chapters } = content
+
+  test('cada fala cabe na caixa de conversa', () => {
+    const speech = [
+      ...tourLines.flatMap(({ text, aside }) => [text, ...(aside?.answer ?? [])]),
+      ...questions.flatMap(({ answer }) => answer),
+      ...Object.values(questionsIntro),
+      ...Object.values(greetings),
+      ...farewellLines,
+    ]
+    for (const text of speech) expect(text.length, text).toBeLessThanOrEqual(200)
+  })
+
+  test('as perguntas opcionais são poucas e as finais são no máximo cinco', () => {
+    expect(tourLines.filter(({ aside }) => aside).length).toBeLessThanOrEqual(4)
+    expect(questions.length).toBeLessThanOrEqual(5)
+  })
+
+  test('os capítulos têm uma ideia central e parágrafos curtos, sem blocos densos', () => {
+    for (const { title, lead, paragraphs } of chapters) {
+      expect(lead.length, title).toBeLessThanOrEqual(80)
+      expect(paragraphs.length, title).toBeGreaterThanOrEqual(3)
+      expect(paragraphs.join('').length, title).toBeLessThanOrEqual(900)
+      for (const paragraph of paragraphs) expect(paragraph.length, paragraph).toBeLessThanOrEqual(290)
+    }
+  })
+
+  test('o livro tem os nove capítulos e aponta para o repositório do projeto', () => {
+    expect(chapters).toHaveLength(9)
+    const project = projects.find((candidate) => candidate.id === id)
+    const repository = project && project.kind !== 'idea' ? project.repository : ''
+    expect(chapters.at(-1)?.links?.[0]?.href).toBe(repository)
+  })
+})
+
+describe('precisão do conteúdo do ClinicAgent', () => {
+  const { tourLines, questions, farewellLines, chapters } = { ...clinicTour, ...clinicQuestions, ...clinicBook }
+  const visit = [...tourLines.flatMap(({ text, aside }) => [text, ...(aside?.answer ?? [])]), ...farewellLines]
+  const book = chapters.flatMap(({ lead, paragraphs }) => [lead, ...paragraphs])
+  const sentences = [...visit, ...book, ...questions.flatMap(({ answer }) => answer)].flatMap((text) => text.split(/(?<=[.!?])\s+/))
+
+  /** O que o projeto não tem. Citar é permitido, desde que a frase diga que não existe. */
+  test.each([
+    ['integração com o WhatsApp', /whatsapp/i],
+    ['tela pública de conversa', /(tela|interface|página)\b.*\b(conversa|chat)|vers[ãõ]\S+ pública/i],
+    ['aviso automático à equipe', /(avis|notific|alert)\S*.*\bequipe|\bequipe\b.*(avisad|notificad|alertad)/i],
+    ['envio de lembretes', /lembrete.*(envi|mensage)/i],
+  ])('não apresenta como disponível: %s', (_, topic) => {
+    for (const sentence of sentences.filter((text) => topic.test(text))) expect(sentence).toMatch(/\b(não|nem|sem)\b/i)
+  })
+
+  test('não promete funcionalidades futuras', () => {
+    const promise = /próxim[oa]s? (passo|etapa)|por vir|em breve|futuramente|o plano é|ainda não|ainda falta|ainda há o que/i
+    expect(sentences.filter((sentence) => promise.test(sentence))).toEqual([])
+  })
+
+  test('a visita e o livro dizem que a conversa funciona em um ambiente de demonstração', () => {
+    for (const texts of [visit, book]) expect(texts.some((text) => /ambiente de demonstração/i.test(text))).toBe(true)
+  })
+})
