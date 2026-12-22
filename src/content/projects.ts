@@ -33,21 +33,26 @@ export type Project = ActiveProject | FinishedProject | ProjectIdea
 
 export const projects: readonly Project[] = [
   {
-    kind: 'active',
+    kind: 'finished',
     id: 'clinicagent',
     name: 'ClinicAgent',
     building: 'Clínica',
     description:
-      'Sistema de automação de agendamentos para clínicas utilizando inteligência artificial e WhatsApp.',
-    done: [
-      'Regras de agendamento, remarcação e cancelamento',
-      'Cadastro de pacientes com confirmação de e\u2011mail',
+      'Sistema de agendamento para clínicas e consultórios, com um assistente de inteligência artificial que entende pedidos em linguagem comum. A IA interpreta a mensagem, e o backend aplica as regras antes de mudar a agenda.',
+    features: [
+      'Marcação, confirmação, remarcação e cancelamento de consultas',
+      'Assistente conversacional com IA local, em ambiente de demonstração, com histórico salvo e passagem para a equipe',
       'Integração com o Google Agenda de cada profissional',
-      'Login da equipe, permissões por papel e dados isolados por clínica',
-      'Agente de IA local, só em rota de demonstração para desenvolvimento',
+      'Cadastro de pacientes com confirmação de e\u2011mail e responsáveis autorizados por dependentes menores',
+      'Login da equipe, com permissões de administrador e recepcionista',
     ],
-    next: ['Interface de chat para demonstração', 'Integração com o WhatsApp'],
-    stack: ['C#', '.NET 10', 'ASP.NET Core', 'EF Core', 'SQL Server', 'Identity', 'Docker', 'xUnit'],
+    decisions: [
+      'A IA só aciona ferramentas controladas, e cada pedido passa pelas regras do backend',
+      'Operações idempotentes: uma falha no meio não marca a mesma consulta duas vezes',
+      'Dados isolados por clínica e CPF criptografado',
+      'Mais de 400 testes automatizados, parte deles com um SQL Server real',
+    ],
+    stack: ['C#', '.NET 10', 'ASP.NET Core', 'EF Core', 'SQL Server', 'Identity', 'Microsoft.Extensions.AI', 'Ollama', 'Google Calendar API', 'Docker', 'xUnit'],
     repository: 'https://github.com/lucas1vs/ClinicAgent',
   },
   {

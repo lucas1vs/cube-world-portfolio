@@ -8,22 +8,15 @@ const card = (name: string) => {
   return within(article)
 }
 
-test('ClinicAgent mostra o estágio real e o repositório', () => {
+test.each(['ClinicAgent', 'PFM'])('%s aparece como concluído, com recursos, decisões e repositório, sem etapas pendentes', (name) => {
   render(<ProjectsSection />)
 
-  expect(card('ClinicAgent').getByText('Em desenvolvimento')).toBeTruthy()
-  expect(card('ClinicAgent').getByText('Próximas etapas')).toBeTruthy()
-  expect(card('ClinicAgent').getByRole('link').getAttribute('href')).toBe('https://github.com/lucas1vs/ClinicAgent')
-})
-
-test('PFM aparece como concluído, com recursos, decisões e repositório, sem etapas pendentes', () => {
-  render(<ProjectsSection />)
-
-  expect(card('PFM').getByText('Concluído')).toBeTruthy()
-  expect(card('PFM').getByText('Principais recursos')).toBeTruthy()
-  expect(card('PFM').getByText('Decisões técnicas')).toBeTruthy()
-  expect(card('PFM').queryByText('Próximas etapas')).toBeNull()
-  expect(card('PFM').getByRole('link').getAttribute('href')).toBe('https://github.com/lucas1vs/PFM')
+  expect(card(name).getByText('Concluído')).toBeTruthy()
+  expect(card(name).getByText('Principais recursos')).toBeTruthy()
+  expect(card(name).getByText('Decisões técnicas')).toBeTruthy()
+  expect(card(name).queryByText('Em desenvolvimento')).toBeNull()
+  expect(card(name).queryByText('Próximas etapas')).toBeNull()
+  expect(card(name).getByRole('link').getAttribute('href')).toBe(`https://github.com/lucas1vs/${name}`)
 })
 
 test('Fitness aparece só como ideia futura, sem funcionalidades nem links', () => {
