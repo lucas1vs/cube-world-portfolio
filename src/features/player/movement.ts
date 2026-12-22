@@ -19,6 +19,13 @@ const MAX_STEP = 1 / 30
 /** Depois de uma pausa longa, como trocar de aba, o tempo perdido não vira movimento. */
 const MAX_DELTA = 0.25
 
+/** Ritmo de quem anda: o visitante corre pela vila e os moradores passeiam. */
+export interface Pace {
+  speed: number
+  acceleration: number
+  turning: number
+}
+
 /** Intenção de movimento, de -1 a 1 em cada eixo, como vem das teclas. */
 export interface MoveIntent {
   forward: number
@@ -63,17 +70,29 @@ export const playerSpeed = ({ velocityX, velocityZ }: PlayerState) => Math.hypot
 
 /** Avança o personagem no tempo. Altera `player`, para não criar objetos a cada quadro. */
 export function stepPlayer(player: PlayerState, intent: MoveIntent, cameraYaw: number, delta: number, world: WalkableWorld) {
-  const time = Math.min(delta, MAX_DELTA)
-  const steps = Math.ceil(time / MAX_STEP)
   const [directionX, directionZ] = moveDirection(intent, cameraYaw)
-  for (let i = 0; i < steps; i++) advance(player, directionX, directionZ, time / steps, world)
+  walk(player, directionX, directionZ, PLAYER, delta, world)
 }
 
-function advance(player: PlayerState, directionX: number, directionZ: number, dt: number, world: WalkableWorld) {
-  const [targetX, targetZ] = [directionX * PLAYER.speed, directionZ * PLAYER.speed]
-  const eased = damping(PLAYER.acceleration, dt)
+/** Anda em uma direção do mundo, de comprimento 0 a 1, com a mesma física para o visitante e os moradores. */
+export function walk(player: PlayerState, directionX: number, directionZ: number, pace: Pace, delta: number, world: WalkableWorld) {
+  const time = Math.min(delta, MAX_DELTA)
+  const steps = Math.ceil(time / MAX_STEP)
+  for (let i = 0; i < steps; i++) advance(player, directionX, directionZ, pace, time / steps, world)
+}
+
+function advance(
+  player: PlayerState,
+  directionX: number,
+  directionZ: number,
+  { speed, acceleration, turning }: Pace,
+  dt: number,
+  world: WalkableWorld,
+) {
+  const [targetX, targetZ] = [directionX * speed, directionZ * speed]
+  const eased = damping(acceleration, dt)
   // Integral exata da aceleração suave: a distância percorrida é a mesma com qualquer FPS.
-  const travel = (velocity: number, target: number) => target * dt + ((velocity - target) * eased) / PLAYER.acceleration
+  const travel = (velocity: number, target: number) => target * dt + ((velocity - target) * eased) / acceleration
   const goalX = player.x + travel(player.velocityX, targetX)
   const goalZ = player.z + travel(player.velocityZ, targetZ)
   player.velocityX += (targetX - player.velocityX) * eased
@@ -92,7 +111,7 @@ function advance(player: PlayerState, directionX: number, directionZ: number, dt
 
   if (directionX !== 0 || directionZ !== 0) {
     const wanted = Math.atan2(-directionX, -directionZ)
-    player.heading += angleBetween(player.heading, wanted) * damping(PLAYER.turning, dt)
+    player.heading += angleBetween(player.heading, wanted) * damping(turning, dt)
   }
   player.y += (supportHeight(player.x, player.z, world) - player.y) * damping(PLAYER.climbing, dt)
 }

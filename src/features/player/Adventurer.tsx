@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef, type RefObject } from 'react'
 import type { Group, Material, Mesh } from 'three'
 import { ADVENTURERS, type AdventurerId, type AdventurerPart } from './adventurers.ts'
+import { BlobShadow } from './BlobShadow.tsx'
 import { playerSpeed, PLAYER, type PlayerState } from './movement.ts'
 
 interface AdventurerProps {
@@ -13,7 +14,6 @@ interface AdventurerProps {
 
 /** Passos completos por unidade andada. */
 const STRIDE = 1.9
-const SHADOW_COLOR = 0x1f3d1a
 
 /** Representação visual do personagem: modelo, passada e sombra. */
 export function Adventurer({ id, player, material }: AdventurerProps) {
@@ -57,11 +57,7 @@ export function Adventurer({ id, player, material }: AdventurerProps) {
           receiveShadow
         />
       ))}
-      {/* A sombra da vila é calculada uma vez; esta acompanha o personagem quase de graça. */}
-      <mesh position-y={0.03} rotation-x={-Math.PI / 2}>
-        <circleGeometry args={[0.62, 16]} />
-        <meshBasicMaterial color={SHADOW_COLOR} transparent opacity={0.32} depthWrite={false} />
-      </mesh>
+      <BlobShadow />
     </group>
   )
 }
