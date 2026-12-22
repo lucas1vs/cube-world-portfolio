@@ -1,0 +1,19 @@
+# Dependências e saídas geradas
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.local
+
+# Variáveis de ambiente (só o exemplo pode ser versionado)
+.env
+.env.*
+!.env.example
+
+# Logs, editor e sistema
+*.log
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,35 @@
+.section {
+  padding: 3.5rem clamp(1rem, 5vw, 5rem);
+  color: var(--text-on-forest);
+  background: var(--forest);
+}
+
+.section p {
+  margin: 0 0 1.5rem;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  align-items: center;
+}
+
+.primary {
+  padding: 0.75rem 1.25rem;
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--gold);
+  box-shadow: 0 5px 0 var(--gold-dark);
+}
+
+.primary:hover {
+  background: #ffd05c;
+}
+
+.secondary {
+  font-weight: 600;
+  color: inherit;
+  text-underline-offset: 0.25em;
+}

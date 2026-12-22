@@ -1,0 +1,70 @@
+:root {
+  --forest: #1d4733;
+  --grass: #74c743;
+  --wood: #7f4f27;
+  --wood-dark: #5a361b;
+  --wood-deep: #3a2212;
+  --gold: #f7c143;
+  --gold-dark: #b17d14;
+  --stone: #c9cdd2;
+  --stone-dark: #858b93;
+  --surface: #ffffff;
+  --surface-edge: #b9d3a8;
+  --ink: #24180d;
+  --text-soft: #4d5a4c;
+  --text-on-wood: #fff4de;
+  --text-on-forest: #eaf6e4;
+  --header-height: 3.25rem;
+
+  color: #1f2a20;
+  background: #e2f1d6;
+  font-family: 'Rubik Variable', system-ui, sans-serif;
+  line-height: 1.55;
+  scroll-behavior: smooth;
+  scroll-padding-top: var(--header-height);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+h2 {
+  margin: 0 0 1rem;
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+/* Anel duplo: aparece tanto sobre fundo claro quanto escuro. */
+:focus-visible {
+  outline: 3px solid #fff;
+  box-shadow: 0 0 0 6px #14251b;
+  outline-offset: 0;
+}
+
+main:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    scroll-behavior: auto;
+  }
+}
