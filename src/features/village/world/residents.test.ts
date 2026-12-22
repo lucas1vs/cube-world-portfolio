@@ -9,6 +9,8 @@ import { populate } from './population.ts'
 import { RESIDENTS } from './residents.ts'
 
 const FRAME = 1 / 60
+/** Simulações longas só gastam CPU: em um servidor lento do CI, passam dos 5 segundos padrão do Vitest. */
+const SIMULATION_TIMEOUT = 30_000
 
 function distanceTo(obstacle: Obstacle, x: number, z: number) {
   if ('radius' in obstacle) return Math.hypot(x - obstacle.x, z - obstacle.z) - obstacle.radius
@@ -95,5 +97,5 @@ describe('cinco minutos de vila', () => {
         expect(phases[i]).toEqual(new Set(['rest', 'act']))
       }
     })
-  })
+  }, SIMULATION_TIMEOUT)
 })

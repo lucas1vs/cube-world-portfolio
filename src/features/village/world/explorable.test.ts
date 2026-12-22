@@ -15,6 +15,9 @@ import { hash } from './noise.ts'
 
 const MODELS: Record<BuildingId, () => BufferGeometry> = { clinic: buildClinic, bank: buildBank, gym: buildGym }
 
+/** Simulações longas só gastam CPU: em um servidor lento do CI, passam dos 5 segundos padrão do Vitest. */
+const SIMULATION_TIMEOUT = 30_000
+
 /** Distância do ponto até o obstáculo: negativa ou zero quando está dentro. */
 function distanceTo(obstacle: Obstacle, x: number, z: number) {
   if ('radius' in obstacle) return Math.hypot(x - obstacle.x, z - obstacle.z) - obstacle.radius
@@ -179,7 +182,7 @@ describe('caminhadas aleatórias', () => {
       })
       expect(free).toBe(true)
     }
-  })
+  }, SIMULATION_TIMEOUT)
 })
 
 test('em volta das construções, a câmera quase sempre mostra o corpo inteiro', () => {
@@ -204,4 +207,4 @@ test('em volta das construções, a câmera quase sempre mostra o corpo inteiro'
     }
   }
   expect(close.length / total.length).toBeLessThan(0.01)
-})
+}, SIMULATION_TIMEOUT)
