@@ -9,7 +9,7 @@ const orbit = createOrbit({ x: 0, y: 0, z: 0 }, Math.PI / 2)
 function presentationCamera() {
   const camera = new PerspectiveCamera(80, 16 / 9)
   camera.position.set(0, 4, 20)
-  camera.setViewOffset(1600, 900, -300, 0, 1600, 900)
+  camera.setViewOffset(1600, 900, -300, 160, 1600, 900)
   return camera
 }
 

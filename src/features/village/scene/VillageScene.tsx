@@ -1,9 +1,11 @@
 import { useFrame } from '@react-three/fiber'
 import { useCallback, useRef, useState } from 'react'
 import type { NpcId } from '../../npcs/models.ts'
+import type { StageArea } from '../../character-select/stageArea.ts'
 import { Player } from '../../player/Player.tsx'
 import type { Exploration } from '../../player/useExploration.ts'
-import { CAMERA } from '../world/camera.ts'
+import type { VisitorLook } from '../../player/visitorLook.ts'
+import { CAMERA, previewFacing } from '../world/camera.ts'
 import { villageWorld } from '../world/explorable.ts'
 import { talkerNear } from '../world/interactions.ts'
 import { SPAWN } from '../world/layout.ts'
@@ -11,6 +13,7 @@ import { populate } from '../world/population.ts'
 import { RESIDENTS } from '../world/residents.ts'
 import { Atmosphere } from './Atmosphere.tsx'
 import { Buildings } from './Buildings.tsx'
+import { CustomizationCamera } from './CustomizationCamera.tsx'
 import { Decorations } from './Decorations.tsx'
 import { Flags } from './Flags.tsx'
 import { FountainWater } from './FountainWater.tsx'
@@ -21,12 +24,22 @@ import { Vegetation } from './Vegetation.tsx'
 import { VillageCamera } from './VillageCamera.tsx'
 import { isVillageAwake, villageClock } from './villageClock.ts'
 
+/** Aparência do visitante e como ela é mostrada durante a escolha. */
+export interface Visitor {
+  look: VisitorLook
+  /** Giro pedido na prévia, em radianos. */
+  turn: number
+  /** Parte livre da tela, onde o personagem é enquadrado. */
+  stage: StageArea | null
+}
+
 interface VillageSceneProps {
   exploration: Exploration
+  visitor: Visitor
   onNearbyChange: (id: NpcId | null) => void
 }
 
-export function VillageScene({ exploration, onNearbyChange }: VillageSceneProps) {
+export function VillageScene({ exploration, visitor, onNearbyChange }: VillageSceneProps) {
   const [population] = useState(() => populate(RESIDENTS, villageWorld))
   // Roda antes de tudo: no resto do quadro, todos leem o mesmo tempo.
   useFrame(({ invalidate }, delta) => {
@@ -49,6 +62,7 @@ export function VillageScene({ exploration, onNearbyChange }: VillageSceneProps)
   return (
     <>
       {exploration.mode === 'presenting' && <VillageCamera />}
+      {exploration.mode === 'customizing' && <CustomizationCamera stage={visitor.stage} />}
       <Atmosphere />
       <Terrain />
       <Buildings />
@@ -61,7 +75,8 @@ export function VillageScene({ exploration, onNearbyChange }: VillageSceneProps)
         exploration={exploration}
         world={population.visitorWorld}
         spawn={SPAWN}
-        adventurer="sword"
+        look={visitor.look}
+        previewHeading={previewFacing(SPAWN.heading) + visitor.turn}
         material={voxelMaterial}
         fov={CAMERA.fov}
         onMove={followVisitor}

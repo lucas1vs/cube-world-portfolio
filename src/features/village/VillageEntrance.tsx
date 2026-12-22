@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { profile } from '../../content/profile.ts'
+import { CharacterSelect } from '../character-select/CharacterSelect.tsx'
+import type { StageArea } from '../character-select/stageArea.ts'
 import { GuidedTour } from '../guided-tour/GuidedTour.tsx'
 import { GUIDE_IDS, GUIDES, isGuide } from '../guided-tour/guides.ts'
 import { useGuidedTours } from '../guided-tour/useGuidedTours.ts'
@@ -7,6 +9,7 @@ import { InteractionHints } from '../interaction/InteractionHints.tsx'
 import type { NpcId } from '../npcs/models.ts'
 import { ControlsPanel } from '../player/ControlsPanel.tsx'
 import { canExplore, useExploration } from '../player/useExploration.ts'
+import { INITIAL_LOOK, normalizeNickname } from '../player/visitorLook.ts'
 import { VillageBackdrop } from './VillageBackdrop.tsx'
 import styles from './VillageEntrance.module.css'
 
@@ -17,7 +20,10 @@ export function VillageEntrance() {
   const [hasControls] = useState(canExplore)
   const section = useRef<HTMLElement>(null)
   const backdrop = useRef<HTMLDivElement>(null)
-  const { mode, input, captureFailed, capturing, enter, capture, release, leave } = useExploration(backdrop)
+  const { mode, input, captureFailed, capturing, customize, enter, capture, release, leave } = useExploration(backdrop)
+  const [look, setLook] = useState(INITIAL_LOOK)
+  const [turn, setTurn] = useState(0)
+  const [stage, setStage] = useState<StageArea | null>(null)
   const [nearby, setNearby] = useState<NpcId | null>(null)
   const guide = isGuide(nearby) ? nearby : null
   const { visits, active, book, act, interrupt } = useGuidedTours({
@@ -54,6 +60,7 @@ export function VillageEntrance() {
       <VillageBackdrop
         ref={backdrop}
         exploration={{ mode: talking ? 'talking' : mode, input }}
+        visitor={{ look: { ...look, nickname: normalizeNickname(look.nickname) }, turn, stage }}
         onNearbyChange={setNearby}
         sceneVisible={sceneVisible}
         onSceneVisibleChange={updateScene}
@@ -75,7 +82,7 @@ export function VillageEntrance() {
             className={styles.enter}
             aria-disabled={!ready}
             aria-describedby={noteId}
-            onClick={ready ? enter : undefined}
+            onClick={ready ? customize : undefined}
           >
             <svg viewBox="0 0 16 16" aria-hidden="true">
               {ready ? (
@@ -95,7 +102,16 @@ export function VillageEntrance() {
           <h1 id="titulo" className="visually-hidden">
             Cube World Portfolio
           </h1>
-          {active ? (
+          {mode === 'customizing' ? (
+            <CharacterSelect
+              look={look}
+              onChange={setLook}
+              onTurn={(radians) => setTurn((current) => current + radians)}
+              onStageChange={setStage}
+              onEnter={enter}
+              onBack={leave}
+            />
+          ) : active ? (
             <GuidedTour guide={active} visit={visits[active]} onAction={act} />
           ) : mode === 'exploring' ? (
             <InteractionHints

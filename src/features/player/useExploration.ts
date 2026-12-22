@@ -2,10 +2,10 @@ import { useCallback, useEffect, useState, type RefObject } from 'react'
 import { PlayerInput } from './playerInput.ts'
 
 /**
- * `presenting`: a vila é só apresentada. `paused`: o visitante entrou, mas o mouse está livre.
+ * `presenting`: a vila é só apresentada. `customizing`: o visitante escolhe o aventureiro. `paused`: o visitante entrou, mas o mouse está livre.
  * `exploring`: o mouse está capturado e os controles movem o personagem.
  */
-export type ExplorationMode = 'presenting' | 'paused' | 'exploring'
+export type ExplorationMode = 'presenting' | 'customizing' | 'paused' | 'exploring'
 
 /** `talking`: mouse livre e personagem parado, mas a vila continua viva em volta da conversa. */
 export type SceneMode = ExplorationMode | 'talking'
@@ -77,6 +77,7 @@ export function useExploration(target: RefObject<HTMLElement | null>) {
     return () => clearTimeout(timer)
   }, [capturing])
 
+  const customize = useCallback(() => setMode('customizing'), [])
   const enter = useCallback(() => setMode('paused'), [])
 
   /** Precisa ser chamada por um clique ou tecla: sem isso, o navegador recusa a captura. */
@@ -102,5 +103,5 @@ export function useExploration(target: RefObject<HTMLElement | null>) {
     release()
   }, [release])
 
-  return { mode, input, captureFailed, capturing, enter, capture, release, leave }
+  return { mode, input, captureFailed, capturing, customize, enter, capture, release, leave }
 }
