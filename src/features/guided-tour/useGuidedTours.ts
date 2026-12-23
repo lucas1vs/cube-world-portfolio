@@ -8,13 +8,14 @@ interface GuidedToursOptions {
   mode: ExplorationMode
   /** Quem está ao alcance da conversa. */
   nearby: SpeakerId | null
-  releaseMouse: () => void
+  /** Solta os controles da vila durante a visita. */
+  pauseExploring: () => void
   /** Devolve os controles da vila ao visitante. */
   resumeExploring: () => void
 }
 
-/** Liga as visitas às teclas e aos botões da exploração, e à captura do mouse. */
-export function useGuidedTours({ mode, nearby, releaseMouse, resumeExploring }: GuidedToursOptions) {
+/** Liga as visitas às teclas e aos botões da exploração. */
+export function useGuidedTours({ mode, nearby, pauseExploring, resumeExploring }: GuidedToursOptions) {
   const [tours, dispatch] = useReducer(toursReducer, initialTours)
   const active = activeGuide(tours)
   const book = bookAtHand(tours, nearby)
@@ -23,9 +24,9 @@ export function useGuidedTours({ mode, nearby, releaseMouse, resumeExploring }: 
   const start = useCallback(
     (guide: SpeakerId, type: 'talk' | 'openBook') => {
       dispatch({ guide, action: { type } })
-      releaseMouse()
+      pauseExploring()
     },
-    [releaseMouse],
+    [pauseExploring],
   )
   /** Começa a conversa com quem está ao lado. Sem efeito longe de todos. */
   const talk = useCallback(() => {

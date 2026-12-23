@@ -1,5 +1,5 @@
 import { render, screen, within } from '@testing-library/react'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { profile } from '../content/profile.ts'
 import { App } from './App.tsx'
 
@@ -11,7 +11,9 @@ test('apresenta o portfólio na entrada da vila', () => {
 })
 
 test('sem suporte a 3D e mouse, o botão de entrar fica indisponível e explica o motivo', () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false }))
   render(<App />)
+  vi.unstubAllGlobals()
 
   const enter = screen.getByRole('button', { name: 'Entrar na vila', description: /computador com teclado e mouse/ })
   expect(enter.getAttribute('aria-disabled')).toBe('true')

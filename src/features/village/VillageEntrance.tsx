@@ -5,11 +5,12 @@ import type { StageArea } from '../character-select/stageArea.ts'
 import { GuidedTour } from '../guided-tour/GuidedTour.tsx'
 import { GUIDE_IDS, GUIDES, isSpeaker, SPEAKERS } from '../guided-tour/guides.ts'
 import { useGuidedTours } from '../guided-tour/useGuidedTours.ts'
-import { InteractionHints } from '../interaction/InteractionHints.tsx'
 import type { NpcId } from '../npcs/models.ts'
 import { ControlsPanel } from '../player/ControlsPanel.tsx'
+import { DesktopControls } from '../player/DesktopControls.tsx'
 import { TouchControls } from '../player/TouchControls.tsx'
 import { canExplore, useExploration, type ControlScheme } from '../player/useExploration.ts'
+import { useFullscreen } from '../player/useFullscreen.ts'
 import { INITIAL_LOOK, normalizeNickname } from '../player/visitorLook.ts'
 import { supportsWebGL } from './supportsWebGL.ts'
 import { VillageBackdrop } from './VillageBackdrop.tsx'
@@ -22,10 +23,9 @@ export function VillageEntrance() {
   const [sceneFailed, setSceneFailed] = useState(!supportsWebGL)
   const [hasControls] = useState(canExplore)
   const section = useRef<HTMLElement>(null)
-  const backdrop = useRef<HTMLDivElement>(null)
   const enterButton = useRef<HTMLButtonElement>(null)
-  const { mode, controls, input, captureFailed, capturing, customize, enter, explore, captureMouse, release, leave } =
-    useExploration(backdrop)
+  const { mode, controls, input, customize, enter, explore, release, leave } = useExploration(section)
+  const fullscreen = useFullscreen()
   const [look, setLook] = useState(INITIAL_LOOK)
   const [turn, setTurn] = useState(0)
   const [stage, setStage] = useState<StageArea | null>(null)
@@ -34,7 +34,7 @@ export function VillageEntrance() {
   const { visits, active, book, talk, read, act, interrupt } = useGuidedTours({
     mode,
     nearby: speaker,
-    releaseMouse: release,
+    pauseExploring: release,
     resumeExploring: explore,
   })
   const visiting = active !== null
@@ -46,7 +46,7 @@ export function VillageEntrance() {
   const updateScene = useCallback(
     (visible: boolean) => {
       setSceneVisible(visible)
-      // Sem a cena não há o que explorar: devolve o mouse e volta para a apresentação.
+      // Sem a cena não há o que explorar: solta os controles e volta para a apresentação.
       if (!visible) {
         interrupt()
         leave()
@@ -75,10 +75,33 @@ export function VillageEntrance() {
     if (!presenting) section.current?.scrollIntoView({ block: 'start' })
   }, [presenting, visiting, exploring])
 
+  // Sem isto, o espaço rola a página e tira a vila da vista. Os botões e o texto do livro continuam com ele.
+  useEffect(() => {
+    if (presenting) return
+    const holdPage = (event: KeyboardEvent) => {
+      if (event.code !== 'Space' || !(event.target instanceof Element)) return
+      const { target } = event
+      // Em pausa, dá para ler o resto da página, e ali o espaço rola como sempre.
+      const reading = !exploring && !visiting && (section.current?.getBoundingClientRect().bottom ?? 0) < window.innerHeight / 2
+      if (!reading && !target.closest('button, input, [role="dialog"] article')) event.preventDefault()
+    }
+    window.addEventListener('keydown', holdPage)
+    return () => window.removeEventListener('keydown', holdPage)
+  }, [presenting, exploring, visiting])
+
+  // Em celulares, a tela cheia não tem F11 nem um botão de saída à vista: lá a vila continua na página.
+  const enterVillage = () => {
+    if (controls === 'desktop') fullscreen.open()
+    customize()
+  }
+  const startExploring = () => {
+    if (controls === 'desktop') fullscreen.restore()
+    explore()
+  }
+
   return (
     <section ref={section} className={styles.entrance} data-exploring={!presenting} aria-labelledby="titulo">
       <VillageBackdrop
-        ref={backdrop}
         exploration={{ mode: talking ? 'talking' : mode, input }}
         visitor={{ look: { ...look, nickname: normalizeNickname(look.nickname) }, turn, stage }}
         onNearbyChange={setNearby}
@@ -104,7 +127,7 @@ export function VillageEntrance() {
             className={styles.enter}
             aria-disabled={!ready}
             aria-describedby={noteId}
-            onClick={ready ? customize : undefined}
+            onClick={ready ? enterVillage : undefined}
           >
             <svg viewBox="0 0 16 16" aria-hidden="true">
               {ready ? (
@@ -152,20 +175,34 @@ export function VillageEntrance() {
                   : []),
               ]}
               onPause={release}
-              onMouse={captureMouse}
+              onMouse={explore}
             />
           ) : exploring ? (
-            <InteractionHints
-              hints={[
-                ...(speaker ? [{ key: 'E', label: SPEAKERS[speaker].invitation }] : []),
+            <DesktopControls
+              input={input}
+              actions={[
+                ...(speaker ? [{ shortcut: 'E', label: SPEAKERS[speaker].invitation, onPress: talk }] : []),
                 // Com mais de um livro, o aviso diz qual deles a tecla abre.
-                ...(book ? [{ key: 'L', label: severalBooks ? `Abrir o livro do ${GUIDES[book].project}` : 'Abrir o livro' }] : []),
+                ...(book
+                  ? [
+                      {
+                        shortcut: 'L',
+                        label: severalBooks ? `Abrir o livro do ${GUIDES[book].project}` : 'Abrir o livro',
+                        onPress: read,
+                      },
+                    ]
+                  : []),
               ]}
+              onPause={release}
+              onTouch={explore}
             />
           ) : (
-            !capturing && (
-              <ControlsPanel controls={controls} captureFailed={captureFailed} onExplore={explore} onLeave={leave} />
-            )
+            <ControlsPanel
+              controls={controls}
+              fullscreen={fullscreen.active}
+              onExplore={startExploring}
+              onLeave={leave}
+            />
           )}
         </>
       )}
