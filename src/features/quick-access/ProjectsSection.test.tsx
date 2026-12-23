@@ -19,10 +19,13 @@ test.each(['ClinicAgent', 'PFM'])('%s aparece como concluído, com recursos, dec
   expect(card(name).getByRole('link').getAttribute('href')).toBe(`https://github.com/lucas1vs/${name}`)
 })
 
-test('Fitness aparece só como ideia futura, sem funcionalidades nem links', () => {
+test('Fitness aparece em construção, ligado à obra da vila, sem funcionalidades nem links', () => {
   render(<ProjectsSection />)
 
-  expect(card('Fitness').getByText('Ideia futura')).toBeTruthy()
-  expect(card('Fitness').queryByText('Já implementado')).toBeNull()
+  expect(card('Fitness').getByText('Em construção')).toBeTruthy()
+  expect(card('Fitness').getByText(/obra que aparece na vila.*será apresentada quando estiver pronta/)).toBeTruthy()
+  expect(card('Fitness').getByText('Na vila: academia em obras')).toBeTruthy()
+  for (const claim of ['Concluído', 'Principais recursos', 'Já implementado', 'Decisões técnicas'])
+    expect(card('Fitness').queryByText(claim)).toBeNull()
   expect(card('Fitness').queryByRole('link')).toBeNull()
 })

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { GUIDE_IDS, GUIDES, type GuideId } from './guides.ts'
+import { GUIDE_IDS, GUIDES, SPEAKERS, type GuideId } from './guides.ts'
 import { activeGuide, bookAtHand, initialTours, toursReducer, type ToursState } from './tours.ts'
 import { initialVisit, type VisitAction } from './visit.ts'
 
@@ -43,4 +43,20 @@ test('L abre o último livro lido, ou o do guia ao lado se ele já entregou o se
   const reread = act(both, 'nurse', { type: 'openBook' }, { type: 'turnTo', chapter: 4 }, { type: 'leave' })
   expect(bookAtHand(reread, null)).toBe('nurse')
   expect([reread.visits.nurse.chapter, reread.visits.banker.chapter]).toEqual([4, 0])
+})
+
+test('a conversa curta termina sozinha, não entrega livro e não muda as visitas', () => {
+  const midway = act(initialTours, 'nurse', { type: 'talk' }, ...advance(3), { type: 'leave' })
+  const lines = SPEAKERS.foreman.content.tourLines.length
+  const talk = (...actions: VisitAction[]) =>
+    actions.reduce((state, action) => toursReducer(state, { guide: 'foreman', action }), midway)
+
+  expect(activeGuide(talk({ type: 'talk' }, ...advance(lines - 1)))).toBe('foreman')
+  const done = talk({ type: 'talk' }, ...advance(lines))
+  expect(done).toEqual(midway)
+  expect(bookAtHand(done, 'foreman')).toBeNull()
+  for (const type of ['askAside', 'resume', 'restart', 'seeQuestions', 'finishQuestions', 'openBook'] as const) {
+    const talking = talk({ type: 'talk' })
+    expect(toursReducer(talking, { guide: 'foreman', action: { type } })).toBe(talking)
+  }
 })

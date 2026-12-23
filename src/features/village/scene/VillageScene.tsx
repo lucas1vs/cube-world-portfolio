@@ -13,6 +13,7 @@ import { populate } from '../world/population.ts'
 import { RESIDENTS } from '../world/residents.ts'
 import { Atmosphere } from './Atmosphere.tsx'
 import { Buildings } from './Buildings.tsx'
+import { ConstructionSite } from './ConstructionSite.tsx'
 import { CustomizationCamera } from './CustomizationCamera.tsx'
 import { Decorations } from './Decorations.tsx'
 import { Flags } from './Flags.tsx'
@@ -68,6 +69,7 @@ export function VillageScene({ exploration, visitor, onNearbyChange }: VillageSc
       <Buildings />
       <Vegetation />
       <Decorations />
+      <ConstructionSite />
       <FountainWater />
       <Flags />
       <Residents population={population} talking={exploration.mode === 'talking'} />

@@ -9,8 +9,24 @@ export const RESIDENTS: readonly NpcPlan[] = [
   { id: 'nurse', at: [-10.4, -0.9], heading: Math.PI + 0.45, actions: ['notes', 'greet', 'survey'] },
   // No alto da escadaria, diante da porta do cofre.
   { id: 'banker', at: [-4.3, -21.6], heading: Math.PI - 0.15, actions: ['ledger', 'survey'] },
-  // No meio do tablado, entre o supino e as anilhas.
-  { id: 'trainer', at: [15.2, -1.5], heading: Math.PI + 0.2, actions: ['stretch', 'curl'] },
+  // Do lado de fora da obra, junto ao portão, de frente para quem chega da praça.
+  { id: 'foreman', at: [17.3, 0], heading: Math.PI - 0.45, actions: ['notes', 'survey'] },
+  // No canteiro: pregando uma viga na bancada, levantando uma mureta junto ao andaime
+  // e levando pedras do pátio para dentro do salão.
+  { id: 'carpenter', at: [9.2, -3.55], heading: Math.PI, actions: ['hammer', 'hammer', 'survey'] },
+  { id: 'mason', at: [21.5, -2.25], heading: Math.PI / 2, actions: ['lay', 'lay', 'survey'] },
+  {
+    id: 'porter',
+    at: [15, -4],
+    heading: Math.PI / 2,
+    actions: ['survey'],
+    route: [
+      { at: [12, -3.75], cargo: 'take' },
+      { at: [15, -4], via: true },
+      { at: [15, -8.4], cargo: 'drop' },
+      { at: [15, -4], via: true },
+    ],
+  },
   // Da estrada até o banco, contornando a fonte por um lado na ida e pelo outro na volta.
   {
     id: 'explorer',

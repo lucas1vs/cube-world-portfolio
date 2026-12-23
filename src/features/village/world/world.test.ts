@@ -7,7 +7,7 @@ import { distanceToRoad, distanceToWalkway, GROUND_BLOCK, groundHeight } from '.
 import { BUILDINGS, GATE, PATHS, ROAD, SPAWN, TREES, WORLD, type BuildingId, type Point } from './layout.ts'
 import { buildBank } from './models/bank.ts'
 import { buildClinic } from './models/clinic.ts'
-import { buildGym } from './models/gym.ts'
+import { buildGymSite } from './models/gymSite.ts'
 import { buildGate } from './models/props.ts'
 import { forestTrees } from './vegetation.ts'
 
@@ -94,7 +94,7 @@ function worldVertices(geometry: BufferGeometry, at: Point): Vector3[] {
 
 const entrance = cameraPose([SPAWN.at[0], groundHeight(...SPAWN.at), SPAWN.at[1]], SPAWN.heading)
 
-const MODELS: Record<BuildingId, () => BufferGeometry> = { clinic: buildClinic, bank: buildBank, gym: buildGym }
+const MODELS: Record<BuildingId, () => BufferGeometry> = { clinic: buildClinic, bank: buildBank, gym: buildGymSite }
 
 test.each(BUILDINGS)('da entrada, o portal não encobre nenhuma parte de: $id', ({ id, at }) => {
   const eye = new Vector3(...entrance.position)

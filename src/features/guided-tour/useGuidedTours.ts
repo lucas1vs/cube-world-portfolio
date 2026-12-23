@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useReducer } from 'react'
 import type { ExplorationMode } from '../player/useExploration.ts'
-import { GUIDE_IDS, type GuideId } from './guides.ts'
+import { SPEAKER_IDS, type SpeakerId } from './guides.ts'
 import { activeGuide, bookAtHand, initialTours, toursReducer } from './tours.ts'
 import type { VisitAction } from './visit.ts'
 
 interface GuidedToursOptions {
   mode: ExplorationMode
-  /** Guia ao alcance da conversa. */
-  nearby: GuideId | null
+  /** Quem está ao alcance da conversa. */
+  nearby: SpeakerId | null
   releaseMouse: () => void
   /** Devolve os controles da vila ao visitante. */
   resumeExploring: () => void
@@ -21,13 +21,13 @@ export function useGuidedTours({ mode, nearby, releaseMouse, resumeExploring }: 
 
   const available = mode === 'exploring' && !active
   const start = useCallback(
-    (guide: GuideId, type: 'talk' | 'openBook') => {
+    (guide: SpeakerId, type: 'talk' | 'openBook') => {
       dispatch({ guide, action: { type } })
       releaseMouse()
     },
     [releaseMouse],
   )
-  /** Começa a conversa com o guia ao lado. Sem efeito longe dele. */
+  /** Começa a conversa com quem está ao lado. Sem efeito longe de todos. */
   const talk = useCallback(() => {
     if (available && nearby) start(nearby, 'talk')
   }, [available, nearby, start])
@@ -56,7 +56,7 @@ export function useGuidedTours({ mode, nearby, releaseMouse, resumeExploring }: 
   }
   /** Fecha tudo sem voltar a explorar, para quando a vila sai da tela. */
   const interrupt = useCallback(() => {
-    for (const guide of GUIDE_IDS) dispatch({ guide, action: { type: 'leave' } })
+    for (const guide of SPEAKER_IDS) dispatch({ guide, action: { type: 'leave' } })
   }, [])
 
   return { visits: tours.visits, active, book, talk, read, act, interrupt }

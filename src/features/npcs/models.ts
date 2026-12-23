@@ -1,72 +1,6 @@
-import { characterPart, type CharacterPart } from '../player/characterPart.ts'
-import type { VoxelGrid } from '../village/voxel/VoxelGrid.ts'
-
-/**
- * Partes que se movem separadas, como nas do visitante. Aqui a cabeça também é solta do tronco,
- * para o morador olhar em volta sem girar o corpo.
- */
-export const NPC_PARTS = ['body', 'head', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot'] as const
-export type NpcPart = (typeof NPC_PARTS)[number]
-export type NpcModel = Record<NpcPart, CharacterPart>
-
-/** Altura do quadril em blocos: o tronco, a cabeça e as mãos se inclinam a partir daqui. */
-export const HIP = 4
-
-const eyes = 0x2b2320
-const white = 0xfafaf5
-const offWhite = 0xe6ebe6
-const green = 0x2fb866
-const teal = 0x2ab5aa
-const steel = 0xc4ccd6
-const iron = 0x4a4f5b
-const ironDark = 0x353944
-const gold = 0xf7bf35
-const goldDark = 0xd1932a
-const leather = 0x7a4a28
-const leatherLight = 0x935d35
-const paper = 0xfff4d8
-
-/*
- * Medidas comuns a todos, em blocos: pés de 0 a 3, tronco de 4 a 10 e cabeça de 12 x 10 x 10
- * a partir de 10. Cada morador muda a silhueta com roupa, cabelo e acessórios, não com a proporção.
- */
-
-/** Grade da cabeça com folga em volta, para chapéu e cabelo. O rosto começa em (HEAD.x, HEAD.y, HEAD.z). */
-const HEAD = { x: 3, y: 1, z: 3 } as const
-const head = (draw: (grid: VoxelGrid) => void) =>
-  characterPart([-9, 9, -7], [18, 24, 18], draw, [0, 10, 1])
-
-const face = (grid: VoxelGrid, skin: number, brow?: number) => {
-  const { x, y, z } = HEAD
-  grid.box(x, y, z, 12, 10, 10, skin)
-  for (const eye of [3, 8]) {
-    grid.box(x + eye, y + 2, z, 1, 3, 1, eyes)
-    if (brow !== undefined) grid.box(x + eye - (eye === 3 ? 1 : 0), y + 6, z, 2, 1, 1, brow)
-  }
-}
-
-const foot = (x: number, shoe: number, cuff: number) =>
-  characterPart([x, 0, -3], [3, 3, 5], (grid) => {
-    grid.box(0, 0, 0, 3, 3, 5, shoe)
-    grid.box(0, 2, 1, 3, 1, 4, cuff)
-  })
-const feet = (shoe: number, cuff: number) => ({ leftFoot: foot(-4, shoe, cuff), rightFoot: foot(1, shoe, cuff) })
-
-/** Lado do corpo: -1 é a esquerda do personagem e 1 é a direita. */
-type Side = -1 | 1
-
-/** Mão de três blocos com punho, em uma grade com folga para o que ela segura. A mão começa em (4, 6, 6). */
-const hand = (side: Side, skin: number, cuff: number, hold?: (grid: VoxelGrid) => void, reach = 7.5) =>
-  characterPart(
-    [side * reach - 5.5, -1, -8],
-    [11, 26, 12],
-    (grid) => {
-      grid.box(4, 6, 6, 3, 3, 3, skin)
-      grid.box(4, 6, 8, 3, 3, 1, cuff)
-      hold?.(grid)
-    },
-    [side * reach, 6.5, -0.5],
-  )
+import { characterPart } from '../player/characterPart.ts'
+import { buildCarpenter, buildForeman, buildMason, buildPorter } from './crew.ts'
+import { face, feet, gold, goldDark, green, hand, HEAD, head, iron, ironDark, leather, leatherLight, offWhite, paper, steel, teal, white, type NpcModel } from './modelParts.ts'
 
 /** Clínica: jaleco longo e aberto na barra, estetoscópio, touca com cruz verde e prancheta. */
 function buildNurse(): NpcModel {
@@ -175,63 +109,6 @@ function buildBanker(): NpcModel {
       grid.set(5, 1, 5, gold)
     }),
     ...feet(0x3b2519, coatDark),
-  }
-}
-
-/** Academia: ombros largos, regata laranja, faixa na testa, topete, apito, toalha e halter. */
-function buildTrainer(): NpcModel {
-  const skin = 0x9a603d
-  const hair = 0x241c1c
-  const crest = 0xf2cf63
-  const orange = 0xf0802f
-  const red = 0xd9443c
-  return {
-    body: characterPart([-7, 3, -4], [14, 9, 10], (grid) => {
-      // Short, cintura e um peito bem mais largo que o dos outros.
-      grid.box(3, 0, 2, 8, 3, 6, ironDark)
-      for (const x of [3, 10]) grid.box(x, 0, 2, 1, 3, 6, orange)
-      grid.box(2, 3, 2, 10, 2, 6, orange)
-      grid.box(1, 5, 1, 12, 3, 7, orange)
-      for (const x of [0, 12]) grid.box(x, 5, 2, 2, 3, 5, skin)
-      grid.box(4, 7, 1, 6, 1, 1, skin)
-      // Raio no peito, apito e toalha nas costas.
-      grid.box(6, 5, 0, 2, 1, 1, paper)
-      grid.box(5, 6, 0, 2, 1, 1, paper)
-      for (const x of [4, 9]) grid.box(x, 5, 0, 1, 2, 1, ironDark)
-      grid.box(8, 4, 0, 2, 1, 1, gold)
-      grid.box(2, 8, 1, 2, 1, 7, white)
-      grid.box(10, 8, 1, 2, 1, 7, white)
-      grid.box(2, 5, 8, 10, 4, 1, white)
-      grid.box(2, 6, 8, 10, 1, 1, red)
-    }),
-    head: head((grid) => {
-      face(grid, skin, hair)
-      const { x, y, z } = HEAD
-      grid.box(x + 3, y + 1, z, 6, 1, 1, 0x7a4629)
-      grid.box(x, y + 4, z + 7, 12, 6, 3, hair)
-      // Faixa com nó atrás, lados raspados e topete em crista.
-      grid.box(x - 1, y + 6, z - 1, 14, 2, 12, red)
-      grid.box(x + 7, y + 4, z + 11, 2, 4, 1, red)
-      grid.box(x + 4, y + 3, z + 11, 2, 5, 1, red)
-      grid.box(x, y + 9, z, 12, 1, 10, 0x5f3a29)
-      grid.box(x + 4, y + 10, z - 1, 4, 3, 11, crest)
-      grid.box(x + 4, y + 13, z - 1, 4, 2, 7, crest)
-      grid.box(x + 4, y + 15, z, 4, 1, 3, crest)
-    }),
-    leftHand: hand(-1, skin, red, undefined, 8.5),
-    rightHand: hand(
-      1,
-      skin,
-      red,
-      (grid) => {
-        // Halter atravessado na mão, na mesma forma do prédio.
-        grid.box(5, 7, 1, 1, 1, 11, steel)
-        for (const z of [2, 10]) grid.box(3, 5, z, 5, 5, 2, ironDark)
-        for (const z of [4, 9]) grid.box(4, 6, z, 3, 3, 1, orange)
-      },
-      8.5,
-    ),
-    ...feet(red, white),
   }
 }
 
@@ -356,9 +233,12 @@ function buildVillager(): NpcModel {
 export const NPC_MODELS = {
   nurse: buildNurse,
   banker: buildBanker,
-  trainer: buildTrainer,
   explorer: buildExplorer,
   villager: buildVillager,
+  foreman: buildForeman,
+  carpenter: buildCarpenter,
+  porter: buildPorter,
+  mason: buildMason,
 } satisfies Record<string, () => NpcModel>
 
 export type NpcId = keyof typeof NPC_MODELS

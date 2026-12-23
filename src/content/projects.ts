@@ -24,12 +24,12 @@ export interface FinishedProject extends BaseProject {
   repository: string
 }
 
-/** Ideia ainda sem código: não tem funcionalidades nem links para mostrar. */
-export interface ProjectIdea extends BaseProject {
-  kind: 'idea'
+/** Projeto ainda em construção: não tem funcionalidades nem links para mostrar. */
+export interface UpcomingProject extends BaseProject {
+  kind: 'construction'
 }
 
-export type Project = ActiveProject | FinishedProject | ProjectIdea
+export type Project = ActiveProject | FinishedProject | UpcomingProject
 
 export const projects: readonly Project[] = [
   {
@@ -79,10 +79,11 @@ export const projects: readonly Project[] = [
     repository: 'https://github.com/lucas1vs/PFM',
   },
   {
-    kind: 'idea',
+    kind: 'construction',
     id: 'fitness',
     name: 'Fitness',
-    building: 'Academia',
-    description: 'Ideia de projeto futuro. Ainda não há código nem demonstração para mostrar.',
+    building: 'Academia em obras',
+    description: 
+      'Projeto ainda em construção. A obra que aparece na vila representa a futura academia, que será apresentada quando estiver pronta.',
   },
 ]

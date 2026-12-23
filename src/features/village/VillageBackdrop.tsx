@@ -34,7 +34,7 @@ export function VillageBackdrop({
       className={styles.backdrop}
       data-exploring={exploration.mode !== 'presenting'}
       role="img"
-      aria-label="Cena em blocos da entrada da vila: uma estrada de terra passa por um portal de madeira e leva a uma clínica, um banco e uma academia, cercados por floresta."
+      aria-label="Cena em blocos da entrada da vila: uma estrada de terra passa por um portal de madeira e leva a uma clínica, um banco e a obra de uma academia, cercados por floresta."
     >
       <img className={styles.illustration} src={villageEntrance} width={1600} height={900} alt="" />
       {supportsWebGL && (

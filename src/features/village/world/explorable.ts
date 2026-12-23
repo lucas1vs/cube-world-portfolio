@@ -14,9 +14,15 @@ import {
   GATE,
   LAMPS,
   LEDGER_DESK,
+  MASON_WALL,
+  PLANK_PILES,
   ROCKS,
   SIGNPOST,
+  SITE_FENCES,
+  SITE_GATE,
+  STONE_PILES,
   TREES,
+  WORKBENCH,
   type BuildingSite,
   type Placement,
 } from './layout.ts'
@@ -44,6 +50,11 @@ const BENCH = centered(1.15, 0.45)
 const DESK = centered(1.05, 0.45)
 const CRATE = centered(0.56, 0.56)
 const SIGN = centered(1.4, 0.35)
+const CLOSED_GATE = centered(2.1, 0.3)
+const BENCHTOP = centered(1.125, 0.5)
+const PLANKS = centered(1.125, 0.375)
+const STONES = centered(0.56, 0.56)
+const UNFINISHED_WALL = centered(0.56, 0.75)
 const LAMP_POST: LocalBox = { minX: -0.7, maxX: -0.05, minZ: -0.32, maxZ: 0.32 }
 const GATE_PILLARS: readonly LocalBox[] = [
   { minX: -8.85, maxX: -7.45, minZ: -0.85, maxZ: 0.85 },
@@ -102,7 +113,7 @@ const obstacles: readonly Obstacle[] = [
     ...fittings,
   ]),
   ...gatePillars,
-  ...FENCES.map(([[ax, az], [bx, bz]]) => ({
+  ...[...FENCES, ...SITE_FENCES].map(([[ax, az], [bx, bz]]) => ({
     minX: Math.min(ax, bx) - FENCE_HALF_THICKNESS,
     maxX: Math.max(ax, bx) + FENCE_HALF_THICKNESS,
     minZ: Math.min(az, bz) - FENCE_HALF_THICKNESS,
@@ -120,6 +131,11 @@ const obstacles: readonly Obstacle[] = [
   ...boxes(DESK, [LEDGER_DESK]),
   ...boxes(LAMP_POST, LAMPS),
   ...boxes(SIGN, [SIGNPOST]),
+  ...boxes(CLOSED_GATE, [SITE_GATE]),
+  ...boxes(BENCHTOP, [WORKBENCH]),
+  ...boxes(PLANKS, PLANK_PILES),
+  ...boxes(STONES, STONE_PILES),
+  ...boxes(UNFINISHED_WALL, [MASON_WALL]),
 ].filter(isReachable)
 
 /** A vila como o personagem e a câmera a percebem. */

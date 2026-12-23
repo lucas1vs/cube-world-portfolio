@@ -3,7 +3,7 @@ import { profile } from '../../content/profile.ts'
 import { CharacterSelect } from '../character-select/CharacterSelect.tsx'
 import type { StageArea } from '../character-select/stageArea.ts'
 import { GuidedTour } from '../guided-tour/GuidedTour.tsx'
-import { GUIDE_IDS, GUIDES, isGuide } from '../guided-tour/guides.ts'
+import { GUIDE_IDS, GUIDES, isSpeaker, SPEAKERS } from '../guided-tour/guides.ts'
 import { useGuidedTours } from '../guided-tour/useGuidedTours.ts'
 import { InteractionHints } from '../interaction/InteractionHints.tsx'
 import type { NpcId } from '../npcs/models.ts'
@@ -27,10 +27,10 @@ export function VillageEntrance() {
   const [turn, setTurn] = useState(0)
   const [stage, setStage] = useState<StageArea | null>(null)
   const [nearby, setNearby] = useState<NpcId | null>(null)
-  const guide = isGuide(nearby) ? nearby : null
+  const speaker = isSpeaker(nearby) ? nearby : null
   const { visits, active, book, talk, read, act, interrupt } = useGuidedTours({
     mode,
-    nearby: guide,
+    nearby: speaker,
     releaseMouse: release,
     resumeExploring: explore,
   })
@@ -121,7 +121,7 @@ export function VillageEntrance() {
             <TouchControls
               input={input}
               actions={[
-                ...(guide ? [{ label: 'Conversar', name: GUIDES[guide].invitation, onPress: talk }] : []),
+                ...(speaker ? [{ label: 'Conversar', name: SPEAKERS[speaker].invitation, onPress: talk }] : []),
                 ...(book
                   ? [
                       {
@@ -139,7 +139,7 @@ export function VillageEntrance() {
           ) : exploring ? (
             <InteractionHints
               hints={[
-                ...(guide ? [{ key: 'E', label: GUIDES[guide].invitation }] : []),
+                ...(speaker ? [{ key: 'E', label: SPEAKERS[speaker].invitation }] : []),
                 // Com mais de um livro, o aviso diz qual deles a tecla abre.
                 ...(book ? [{ key: 'L', label: severalBooks ? `Abrir o livro do ${GUIDES[book].project}` : 'Abrir o livro' }] : []),
               ]}

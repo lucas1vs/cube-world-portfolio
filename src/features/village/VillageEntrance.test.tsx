@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { chapters } from '../../content/clinicagent/book.ts'
 import { questions } from '../../content/clinicagent/questions.ts'
 import { farewellLines, tourLines } from '../../content/clinicagent/tour.ts'
+import { tourLines as foremanLines } from '../../content/fitness/talk.ts'
 import * as pfmBook from '../../content/pfm/book.ts'
 import * as pfmQuestions from '../../content/pfm/questions.ts'
 import * as pfmTour from '../../content/pfm/tour.ts'
@@ -15,7 +16,7 @@ interface FakeScene {
   input?: VillageCanvasProps['exploration']['input']
   visitor?: VillageCanvasProps['visitor']
   setVisible?: (visible: boolean) => void
-  setNearby?: (id: 'nurse' | 'banker' | 'trainer' | null) => void
+  setNearby?: (id: 'nurse' | 'banker' | 'foreman' | 'mason' | null) => void
 }
 const scene: FakeScene = vi.hoisted(() => ({ fails: false }))
 
@@ -559,12 +560,55 @@ describe('visita ao banco', () => {
     expect(book('ClinicAgent')).not.toBeNull()
   })
 
-  test('quem não é guia não oferece conversa', async () => {
+  test('quem só trabalha na obra não oferece conversa', async () => {
     await openControls()
     explore()
-    approach('trainer')
+    approach('mason')
     press('KeyE')
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
+
+describe('conversa com o mestre de obras', () => {
+  const press = (code: string) => fireEvent.keyDown(window, { code })
+  const dialogue = () => screen.queryByRole('dialog', { name: 'Conversa: Mestre de obras' })
+  const says = (text: string | undefined) => within(dialogue() ?? document.body).queryAllByText(text ?? '').length > 0
+  const expectExploring = () => {
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect([scene.mode, pointer.element === null]).toEqual(['exploring', false])
+  }
+  async function meetForeman() {
+    await openControls()
+    explore()
+    act(() => scene.setNearby?.('foreman'))
+  }
+
+  test('E inicia a conversa, que passa pelas três falas e volta à vila sem perguntas nem livro', async () => {
+    await meetForeman()
+    expect(screen.getByText('Conversar com o mestre de obras')).toBeTruthy()
+    press('KeyE')
+    expect(scene.mode).toBe('talking')
+    expect(foremanLines).toHaveLength(3)
+    for (const { text } of foremanLines) {
+      expect(says(text), text).toBe(true)
+      expect(dialogue()?.querySelectorAll('[data-option]')).toHaveLength(1)
+      press('KeyE')
+    }
+    expectExploring()
+    expect(screen.queryByText(/Abrir o livro/)).toBeNull()
+    press('KeyL')
+    expectExploring()
+  })
+
+  test('Esc encerra no meio, e a conversa seguinte começa da primeira fala', async () => {
+    await meetForeman()
+    press('KeyE')
+    press('KeyE')
+    expect(says(foremanLines[1]?.text)).toBe(true)
+    press('Escape')
+    expectExploring()
+    press('KeyE')
+    expect(says(foremanLines[0]?.text)).toBe(true)
   })
 })
 
@@ -711,6 +755,15 @@ describe('exploração por toque', () => {
     tap(button('Abrir livro do ClinicAgent'))
     expect(screen.getByRole('heading', { level: 3 }).textContent).toBe(chapters[1]?.title)
     expect(scene.mode).toBe('paused')
+  })
+
+  test('o mestre de obras também conversa por toque', async () => {
+    await exploreOnPhone()
+    act(() => scene.setNearby?.('foreman'))
+    tap(button('Conversar com o mestre de obras'))
+    expect(screen.getByRole('dialog', { name: 'Conversa: Mestre de obras' })).toBeTruthy()
+    tap(button(/Sair/))
+    expect([scene.mode, screen.queryByRole('dialog')]).toEqual(['exploring', null])
   })
 
   test('o botão responde mesmo se o dedo do analógico sair junto, e ignora quem escorrega para fora dele', async () => {

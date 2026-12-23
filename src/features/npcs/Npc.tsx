@@ -4,7 +4,8 @@ import type { BufferGeometry, Group, Material, Object3D } from 'three'
 import { CHARACTER_VOXEL } from '../player/characterPart.ts'
 import { BlobShadow } from '../player/BlobShadow.tsx'
 import type { NpcState } from './behavior.ts'
-import { HIP, NPC_MODELS, NPC_PARTS, type NpcId, type NpcPart } from './models.ts'
+import { HIP, NPC_PARTS, type NpcModel, type NpcPart } from './modelParts.ts'
+import { NPC_MODELS, type NpcId } from './models.ts'
 import { createPose, poseNpc, type Joint } from './pose.ts'
 
 interface NpcProps {
@@ -19,10 +20,11 @@ const isFoot = (name: NpcPart) => name === 'leftFoot' || name === 'rightFoot'
 
 /** Representação visual de um morador: modelo, pose e sombra. */
 export function Npc({ id, state, material }: NpcProps) {
-  const model = useMemo(() => NPC_MODELS[id](), [id])
+  const model = useMemo((): NpcModel => NPC_MODELS[id](), [id])
   const root = useRef<Group>(null)
   const torso = useRef<Group>(null)
   const parts = useRef<Partial<Record<NpcPart, Object3D | null>>>({})
+  const cargo = useRef<Object3D>(null)
   const pose = useRef(createPose())
 
   useFrame(() => {
@@ -30,6 +32,7 @@ export function Npc({ id, state, material }: NpcProps) {
     root.current?.rotation.set(0, state.heading, 0)
     poseNpc(pose.current, state)
     if (torso.current) bend(torso.current, pose.current.torso, 0, HIP_HEIGHT, 0)
+    if (cargo.current) cargo.current.visible = state.carrying
     for (const name of NPC_PARTS) {
       const part = parts.current[name]
       if (!part || name === 'body') continue
@@ -54,7 +57,19 @@ export function Npc({ id, state, material }: NpcProps) {
   }
   return (
     <group ref={root} name={id}>
-      <group ref={torso}>{NPC_PARTS.filter((name) => !isFoot(name)).map(part)}</group>
+      <group ref={torso}>
+        {NPC_PARTS.filter((name) => !isFoot(name)).map(part)}
+        {model.cargo && (
+          <Part
+            geometry={model.cargo.geometry}
+            material={material}
+            position={[model.cargo.position[0], model.cargo.position[1] - HIP_HEIGHT, model.cargo.position[2]]}
+            attach={(mesh) => {
+              cargo.current = mesh
+            }}
+          />
+        )}
+      </group>
       {NPC_PARTS.filter(isFoot).map(part)}
       <BlobShadow />
     </group>

@@ -19,7 +19,7 @@ export function ProjectsSection() {
 const STATUS: Record<Project['kind'], string> = {
   active: 'Em desenvolvimento',
   finished: 'Concluído',
-  idea: 'Ideia futura',
+  construction: 'Em construção',
 }
 
 function ProjectCard({ project }: { project: Project }) {
@@ -30,13 +30,13 @@ function ProjectCard({ project }: { project: Project }) {
         <p className={styles.status}>{STATUS[project.kind]}</p>
       </header>
       <p>{project.description}</p>
-      {project.kind !== 'idea' && <ProjectDetails project={project} />}
+      {project.kind !== 'construction' && <ProjectDetails project={project} />}
       <p className={styles.building}>Na vila: {project.building.toLowerCase()}</p>
     </article>
   )
 }
 
-function ProjectDetails({ project }: { project: Exclude<Project, { kind: 'idea' }> }) {
+function ProjectDetails({ project }: { project: Exclude<Project, { kind: 'construction' }> }) {
   const lists =
     project.kind === 'active'
       ? [

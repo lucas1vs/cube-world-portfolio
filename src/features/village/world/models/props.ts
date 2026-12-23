@@ -192,19 +192,22 @@ export function buildFlagCloth(color: number, stripe: number): BufferGeometry {
 }
 
 const LETTERS: Record<string, readonly string[]> = {
+  A: ['###', '#.#', '###', '#.#', '#.#'],
   B: ['##.', '#.#', '##.', '#.#', '##.'],
   C: ['###', '#..', '#..', '#..', '###'],
   D: ['##.', '#.#', '#.#', '#.#', '##.'],
   E: ['###', '#..', '##.', '#..', '###'],
   L: ['#..', '#..', '#..', '#..', '###'],
+  M: ['#...#', '##.##', '#.#.#', '#...#', '#...#'],
   O: ['###', '#.#', '#.#', '#.#', '###'],
   R: ['##.', '#.#', '##.', '#.#', '#.#'],
+  S: ['###', '#..', '###', '..#', '###'],
   U: ['#.#', '#.#', '#.#', '#.#', '###'],
   W: ['#...#', '#...#', '#.#.#', '##.##', '#...#'],
 }
 
 /** Escreve em blocos na face da frente. Letras sem desenho viram espaço. */
-function carveText(grid: VoxelGrid, text: string, x: number, y: number, z: number, color: number) {
+export function writeText(grid: VoxelGrid, text: string, x: number, y: number, z: number, color: number) {
   let cursor = x
   for (const letter of text) {
     const rows = LETTERS[letter]
@@ -237,7 +240,7 @@ export function buildGate(): BufferGeometry {
 
   grid.box(10, 48, 7, 94, 9, 3, (_, y) => (y % 3 === 1 ? wood : woodLight))
   for (const y of [48, 56]) grid.box(10, y, 7, 94, 1, 4, woodDark)
-  carveText(grid, 'CUBE WORLD', 38, 50, 10, 0xffe9a8)
+  writeText(grid, 'CUBE WORLD', 38, 50, 10, 0xffe9a8)
 
   for (let step = 0; step < 4; step++)
     grid.box(6 + step * 2, 57 + step, 3 + step, 102 - step * 4, 1, 10 - step * 2, step % 2 ? 0xd9553d : 0xe8694a)

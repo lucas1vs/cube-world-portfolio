@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import { playerSpeed } from '../player/movement.ts'
 import type { WalkableWorld } from '../player/walkableWorld.ts'
 import { createNpc, stepNpc, type NpcAction, type NpcPlan } from './behavior.ts'
+import { NPC_MODELS } from './models.ts'
 import { actionWeight, createPose, poseNpc, type Pose } from './pose.ts'
 
 const FRAME = 1 / 60
@@ -81,7 +82,7 @@ test('parado, o morador respira e olha em volta, mas com movimentos pequenos', (
   expect(looks.size).toBeGreaterThan(3)
 })
 
-test.each<NpcAction>(['survey', 'lookout', 'greet', 'notes', 'ledger', 'stretch', 'curl', 'basket'])(
+test.each<NpcAction>(['survey', 'lookout', 'greet', 'notes', 'ledger', 'basket', 'hammer', 'lay', 'load'])(
   'o gesto entra e sai sem saltos: %s',
   (action) => {
     const plan = keeper(action)
@@ -104,3 +105,24 @@ test.each<NpcAction>(['survey', 'lookout', 'greet', 'notes', 'ledger', 'stretch'
     expect(largest).toBeLessThan(0.07)
   },
 )
+
+test('levando a carga, os dois braços ficam à frente do corpo e não balançam com a passada', () => {
+  const route = [{ at: [0, -4], cargo: 'take' }, { at: [0, 0], cargo: 'drop' }] as const
+  const plan: NpcPlan = { ...walker, id: 'porter', route }
+  const npc = createNpc(plan, 0, field)
+  const pose = createPose()
+  let carried = 0
+  for (let i = 0; i < 40 / FRAME; i++) {
+    stepNpc(npc, plan, FRAME, field, [])
+    poseNpc(pose, npc)
+    if (npc.grip < 0.99) continue
+    carried++
+    for (const hand of [pose.leftHand, pose.rightHand]) expect(hand.z).toBeCloseTo(-0.52, 1)
+  }
+  expect(carried).toBeGreaterThan(60)
+})
+
+test('só o carregador tem carga', () => {
+  const carriers = Object.entries(NPC_MODELS).filter(([, build]) => 'cargo' in build())
+  expect(carriers.map(([id]) => id)).toEqual(['porter'])
+})
