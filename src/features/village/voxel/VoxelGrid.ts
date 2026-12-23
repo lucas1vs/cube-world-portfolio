@@ -1,11 +1,18 @@
 /** Cor fixa ou calculada pela posição do bloco, para tábuas, telhas e variações de tom. */
 export type Paint = number | ((x: number, y: number, z: number) => number)
 
-const EMPTY = -1
+/** Valor de um lugar sem bloco em `cells`. */
+export const EMPTY = -1
 
 /** Modelo em blocos. O eixo y aponta para cima e a frente do modelo é o lado de z maior. */
 export class VoxelGrid {
-  private readonly cells: Int32Array
+  /**
+   * Cores dos blocos, com uma camada vazia em volta do modelo: quem percorre todos os blocos pode ler
+   * os vizinhos direto por `strides`, sem conferir os limites a cada leitura.
+   */
+  readonly cells: Int32Array
+  /** Quanto o índice em `cells` avança a cada passo em x, y e z. */
+  readonly strides: readonly [x: number, y: number, z: number]
   readonly width: number
   readonly height: number
   readonly depth: number
@@ -14,7 +21,8 @@ export class VoxelGrid {
     this.width = width
     this.height = height
     this.depth = depth
-    this.cells = new Int32Array(width * height * depth).fill(EMPTY)
+    this.strides = [1, width + 2, (width + 2) * (height + 2)]
+    this.cells = new Int32Array(this.strides[2] * (depth + 2)).fill(EMPTY)
   }
 
   /** Cor do bloco, ou `undefined` quando a posição está vazia ou fora do modelo. */
@@ -61,7 +69,8 @@ export class VoxelGrid {
     return x >= 0 && y >= 0 && z >= 0 && x < this.width && y < this.height && z < this.depth
   }
 
-  private index(x: number, y: number, z: number) {
-    return x + this.width * (y + this.height * z)
+  /** Posição em `cells`. Vale também para a camada vazia em volta, de -1 até o tamanho do modelo. */
+  index(x: number, y: number, z: number) {
+    return x + 1 + this.strides[1] * (y + 1) + this.strides[2] * (z + 1)
   }
 }

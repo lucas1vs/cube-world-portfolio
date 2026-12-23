@@ -52,19 +52,27 @@ test('nenhuma árvore nasce em cima de estrada, praça ou caminho', () => {
 })
 
 test('todo triângulo do terreno é visível pelo lado de fora', () => {
-  const geometry = buildTerrain()
-  const [position, normal] = [geometry.getAttribute('position'), geometry.getAttribute('normal')]
-  const index = geometry.index?.array ?? []
   const [a, b, c, n] = [new Vector3(), new Vector3(), new Vector3(), new Vector3()]
   let hidden = 0
-  for (let i = 0; i < index.length; i += 3) {
-    a.fromBufferAttribute(position, index[i] ?? 0)
-    b.fromBufferAttribute(position, index[i + 1] ?? 0).sub(a)
-    c.fromBufferAttribute(position, index[i + 2] ?? 0).sub(a)
-    if (b.cross(c).dot(n.fromBufferAttribute(normal, index[i] ?? 0)) <= 0) hidden++
+  for (const geometry of buildTerrain()) {
+    const [position, normal] = [geometry.getAttribute('position'), geometry.getAttribute('normal')]
+    const index = geometry.index?.array ?? []
+    expect(index.length).toBeGreaterThan(0)
+    for (let i = 0; i < index.length; i += 3) {
+      a.fromBufferAttribute(position, index[i] ?? 0)
+      b.fromBufferAttribute(position, index[i + 1] ?? 0).sub(a)
+      c.fromBufferAttribute(position, index[i + 2] ?? 0).sub(a)
+      if (b.cross(c).dot(n.fromBufferAttribute(normal, index[i] ?? 0)) <= 0) hidden++
+    }
   }
-  expect(index.length).toBeGreaterThan(0)
   expect(hidden).toBe(0)
+})
+
+test('o chão é dividido em áreas pequenas, para a GPU pular as que estão fora da vista', () => {
+  const areas = buildTerrain()
+  expect(areas.length).toBeGreaterThan(8)
+  const mapRadius = Math.hypot(WORLD.maxX - WORLD.minX, WORLD.maxZ - WORLD.minZ) / 2
+  for (const { boundingSphere } of areas) expect(boundingSphere?.radius).toBeLessThan(mapRadius / 2)
 })
 
 test('a câmera fica atrás e acima do ponto de entrada, inclinada para baixo', () => {

@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import { Object3D, type BufferGeometry, type InstancedMesh, type Material } from 'three'
+import { groupByArea } from '../world/areas.ts'
 import { groundHeight } from '../world/ground.ts'
 import type { Placement } from '../world/layout.ts'
 import { voxelMaterial } from './materials.ts'
@@ -45,4 +46,13 @@ export function InstancedModel({
       receiveShadow={castShadow}
     />
   )
+}
+
+/**
+ * Para modelos com muitos triângulos no total, espalhados pelo mapa: uma chamada de GPU por área,
+ * e as áreas fora da vista não são desenhadas.
+ */
+export function ScatteredModel({ placements, ...model }: InstancedModelProps) {
+  const areas = useMemo(() => groupByArea(placements), [placements])
+  return areas.map((area) => <InstancedModel key={area[0]?.at.join()} {...model} placements={area} />)
 }

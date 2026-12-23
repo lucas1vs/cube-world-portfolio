@@ -4,7 +4,7 @@ import { buildFlower, buildGrassTuft, buildRock } from '../world/models/plants.t
 import { buildBush, buildLeafyTree, buildPine, type TreeDetail } from '../world/models/trees.ts'
 import { palette } from '../world/palette.ts'
 import { bedFlowers, forestTrees, grassTufts, type TreeKind } from '../world/vegetation.ts'
-import { InstancedModel } from './InstancedModel.tsx'
+import { InstancedModel, ScatteredModel } from './InstancedModel.tsx'
 import { bushMaterial, grassMaterial, treeMaterial } from './materials.ts'
 
 const LEAVES = { oak: palette.leaf, lime: palette.lime, blossom: palette.blossom } as const
@@ -44,14 +44,14 @@ export function Vegetation() {
   return (
     <>
       {trees.map(({ key, geometry, placements }) => (
-        <InstancedModel key={key} geometry={geometry} placements={placements} material={treeMaterial} />
+        <ScatteredModel key={key} geometry={geometry} placements={placements} material={treeMaterial} />
       ))}
       {flowers.map(({ petal, geometry, placements }) => (
         <InstancedModel key={petal} geometry={geometry} placements={placements} material={grassMaterial} />
       ))}
       <InstancedModel geometry={undergrowth.bush} placements={BUSHES} material={bushMaterial} />
       <InstancedModel geometry={undergrowth.rock} placements={ROCKS} />
-      <InstancedModel geometry={undergrowth.tuft} placements={undergrowth.tufts} material={grassMaterial} />
+      <ScatteredModel geometry={undergrowth.tuft} placements={undergrowth.tufts} material={grassMaterial} />
     </>
   )
 }
