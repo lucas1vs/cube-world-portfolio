@@ -1,4 +1,4 @@
-import type { TalkContent, TourContent } from '../../content/guidedTour.ts'
+import type { ContentLink, TalkContent, TourContent } from '../../content/guidedTour.ts'
 import { isTour, type VisitAction, type VisitState } from './visit.ts'
 
 export interface Choice {
@@ -12,6 +12,8 @@ export interface Speech {
   /** Muda a cada fala, mesmo que o texto se repita. */
   id: string
   text: string
+  /** Endereços citados na fala. */
+  links?: readonly ContentLink[] | undefined
   choices: readonly Choice[]
   /** Nome do botão que avança. Sem ele, é preciso escolher uma das opções. */
   next?: string
@@ -28,6 +30,7 @@ export function currentSpeech(content: TalkContent | TourContent, visit: VisitSt
   return {
     id: `talk-${line}`,
     text: content.tourLines[line]?.text ?? '',
+    links: content.tourLines[line]?.links,
     choices: [],
     next: line === content.tourLines.length - 1 ? goodbye.label : NEXT,
   }
@@ -67,6 +70,7 @@ function tourSpeech(
       return {
         id: `tour-${place.line}`,
         text: line?.text ?? '',
+        links: line?.links,
         choices: line?.aside ? [{ label: line.aside.question, action: { type: 'askAside' } }] : [],
         next: NEXT,
       }
@@ -101,7 +105,8 @@ function tourSpeech(
     case 'farewell':
       return {
         id: `farewell-${place.line}`,
-        text: farewellLines[place.line] ?? '',
+        text: farewellLines[place.line]?.text ?? '',
+        links: farewellLines[place.line]?.links,
         choices: [],
         next: place.line === farewellLines.length - 1 ? 'Receber o livro' : NEXT,
       }

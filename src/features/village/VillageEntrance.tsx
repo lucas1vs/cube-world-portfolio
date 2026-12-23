@@ -89,7 +89,7 @@ export function VillageEntrance() {
       {presenting ? (
         <div className={styles.sign}>
           <h1 id="titulo" className={styles.title}>
-            Cube World <span>Portfolio</span>
+            Lucas World <span>Portfolio</span>
           </h1>
           <p className={styles.author}>
             {profile.name}, <span>{profile.role}</span>
@@ -122,7 +122,7 @@ export function VillageEntrance() {
       ) : (
         <>
           <h1 id="titulo" className="visually-hidden">
-            Cube World Portfolio
+            Lucas World Portfolio
           </h1>
           {mode === 'customizing' ? (
             <CharacterSelect

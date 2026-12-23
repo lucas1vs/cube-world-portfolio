@@ -1,4 +1,5 @@
 import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { ExternalLink } from '../../shared/ExternalLink.tsx'
 import styles from './DialogueBox.module.css'
 import { useTypewriter } from './useTypewriter.ts'
 
@@ -6,6 +7,8 @@ export interface DialogueLine {
   /** Identifica a fala, para recomeçar a escrita e o foco a cada troca. */
   id: string
   text: string
+  /** Endereços citados na fala, que abrem em outra aba sem encerrar a conversa. */
+  links?: readonly { label: string; href: string }[] | undefined
   choices: readonly { label: string; seen?: boolean }[]
   /** Nome do botão que avança. Sem ele, é preciso escolher uma das opções. */
   next?: string
@@ -22,7 +25,7 @@ interface DialogueBoxProps {
 
 /** Caixa de conversa: uma fala por vez, no ritmo de quem lê. Não sabe quem fala nem sobre o quê. */
 export function DialogueBox({ speaker, portrait, line, onChoose, onAdvance, onClose }: DialogueBoxProps) {
-  const { id, text, choices, next } = line
+  const { id, text, links, choices, next } = line
   const { letters, done, finish } = useTypewriter(id, text)
   const box = useRef<HTMLDivElement>(null)
   const main = useRef<HTMLButtonElement>(null)
@@ -33,7 +36,7 @@ export function DialogueBox({ speaker, portrait, line, onChoose, onAdvance, onCl
   const advance = () => (done ? onAdvance() : finish())
 
   useEffect(() => {
-    const buttons = () => [...(box.current?.querySelectorAll<HTMLButtonElement>('[data-option]') ?? [])]
+    const buttons = () => [...(box.current?.querySelectorAll<HTMLElement>('[data-option], [data-links] a') ?? [])]
     const press = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return
       const options = buttons()
@@ -67,6 +70,15 @@ export function DialogueBox({ speaker, portrait, line, onChoose, onAdvance, onCl
             <span className={styles.pending}>{text.slice(letters)}</span>
           </p>
           <div className={styles.options} data-menu={!next}>
+            {links && (
+              <div className={styles.links} data-links>
+                {links.map(({ label, href }) => (
+                  <ExternalLink key={href} href={href} className={styles.link}>
+                    {label}
+                  </ExternalLink>
+                ))}
+              </div>
+            )}
             {choices.map(({ label, seen }, index) => (
               <button
                 key={label}

@@ -29,7 +29,7 @@
 
 .title {
   margin: 0 0 1rem;
-  font-size: clamp(2.5rem, 3.6vw, 3.375rem);
+  font-size: clamp(2.375rem, 3.3vw, 3.375rem);
   font-weight: 900;
   line-height: 0.95;
   letter-spacing: -0.02em;

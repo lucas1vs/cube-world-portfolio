@@ -6,7 +6,7 @@ import { App } from './App.tsx'
 test('apresenta o portfólio na entrada da vila', () => {
   render(<App />)
 
-  expect(screen.getByRole('heading', { level: 1, name: 'Cube World Portfolio' })).toBeTruthy()
+  expect(screen.getByRole('heading', { level: 1, name: 'Lucas World Portfolio' })).toBeTruthy()
   expect(screen.getByRole('img', { name: /entrada da vila/ })).toBeTruthy()
 })
 

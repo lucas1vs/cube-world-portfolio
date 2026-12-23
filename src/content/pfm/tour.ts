@@ -1,4 +1,5 @@
-import type { TourLine } from '../guidedTour.ts'
+import type { TalkLine, TourLine } from '../guidedTour.ts'
+import { contactLinks } from '../profile.ts'
 
 /*
  * Falas do banqueiro. Tudo o que ele afirma foi conferido no código do PFM:
@@ -7,7 +8,7 @@ import type { TourLine } from '../guidedTour.ts'
 
 export const tourLines: readonly TourLine[] = [
   {
-    text: 'Ah, uma visita! Que bom receber você. Este banco guarda o PFM, o Personal Finance Manager, um projeto de Lucas Domingos.',
+    text: 'Ah, uma visita! Que bom receber você. Este é o PFM, um projeto de gestão financeira pessoal criado pelo Lucas Domingos.',
   },
   {
     text: 'Está vendo este livro-caixa? Anda sempre comigo. Aprendi cedo que dinheiro sem registro vai embora sem se despedir. Venha, eu mostro como cuidamos disso aqui.',
@@ -95,7 +96,11 @@ export const greetings = {
   welcome: 'Que bom ver você de novo! O que vamos consultar hoje?',
 } as const
 
-export const farewellLines: readonly string[] = [
-  'Foi um prazer fazer as contas com você! Separei um livro sobre o PFM, com o que vimos hoje e alguns detalhes da construção.',
-  'Ele fica com você enquanto estiver na vila. Para abrir de novo, use a tecla L ou fale comigo. E cuide bem das suas moedas!',
+export const farewellLines: readonly TalkLine[] = [
+  { text: 'Foi um prazer fazer as contas com você! Separei um livro sobre o PFM, com o que vimos hoje e alguns detalhes da construção.' },
+  { text: 'Ele fica com você enquanto estiver na vila. Para abrir de novo, use a tecla L ou fale comigo. E cuide bem das suas moedas!' },
+  {
+    text: 'Ah, mais uma anotação! Se quiser conversar com quem criou o PFM, você encontra o Lucas no GitHub e no LinkedIn.',
+    links: contactLinks,
+  },
 ]

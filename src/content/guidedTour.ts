@@ -1,7 +1,14 @@
 /** Formato do conteúdo das conversas da vila. Cada projeto traz os próprios textos em `content/<projeto>/`. */
 
+export interface ContentLink {
+  label: string
+  href: string
+}
+
 export interface TalkLine {
   text: string
+  /** Links mostrados junto da fala. */
+  links?: readonly ContentLink[]
 }
 
 /** Conversa curta: só falas em sequência, sem perguntas nem livro. */
@@ -24,7 +31,7 @@ export interface Chapter {
   /** Ideia central do capítulo, em uma frase. */
   lead: string
   paragraphs: readonly string[]
-  links?: readonly { label: string; href: string }[]
+  links?: readonly ContentLink[]
 }
 
 /** Visita guiada completa, com perguntas e um livro no fim. */
@@ -38,7 +45,7 @@ export interface TourContent {
     /** Ao voltar depois de receber o livro. */
     welcome: string
   }
-  farewellLines: readonly string[]
+  farewellLines: readonly TalkLine[]
   bookTitle: string
   chapters: readonly Chapter[]
 }

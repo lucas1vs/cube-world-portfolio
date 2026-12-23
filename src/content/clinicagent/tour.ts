@@ -1,4 +1,5 @@
-import type { TourLine } from '../guidedTour.ts'
+import type { TalkLine, TourLine } from '../guidedTour.ts'
+import { contactLinks } from '../profile.ts'
 
 /*
  * Falas da enfermeira. Tudo o que ela afirma foi conferido no repositório do ClinicAgent:
@@ -7,7 +8,7 @@ import type { TourLine } from '../guidedTour.ts'
 
 export const tourLines: readonly TourLine[] = [
   {
-    text: 'Olá, que bom receber você! Esta clínica guarda a história do ClinicAgent, um projeto de Lucas Domingos. Venha, eu mostro a casa.',
+    text: 'Olá, que bom receber você! Este é o ClinicAgent, um projeto de agendamento para clínicas criado pelo Lucas Domingos. Venha, eu mostro como ele funciona.',
   },
   { text: 'Vamos no seu ritmo. Se precisar sair no meio do caminho, eu guardo o ponto em que paramos.' },
   {
@@ -85,7 +86,11 @@ export const greetings = {
   welcome: 'Olá de novo! O que você gostaria de ver?',
 } as const
 
-export const farewellLines: readonly string[] = [
-  'Obrigada pela companhia! Preparei um livro com o que vimos hoje e alguns bastidores da construção, para você folhear com calma.',
-  'Ele fica com você enquanto estiver na vila. Para abrir de novo, use a tecla L ou fale comigo. Boa leitura!',
+export const farewellLines: readonly TalkLine[] = [
+  { text: 'Obrigada pela companhia! Preparei um livro com o que vimos hoje e alguns bastidores da construção, para você folhear com calma.' },
+  { text: 'Ele fica com você enquanto estiver na vila. Para abrir de novo, use a tecla L ou fale comigo. Boa leitura!' },
+  {
+    text: 'Ah, e se ficar alguma dúvida sobre o ClinicAgent, fale com quem o criou! Você encontra o Lucas no GitHub e no LinkedIn.',
+    links: contactLinks,
+  },
 ]

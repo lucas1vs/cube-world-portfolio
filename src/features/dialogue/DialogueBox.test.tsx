@@ -69,6 +69,24 @@ test('em um menu, as setas mudam a opção e E confirma', () => {
   expect(document.activeElement).toBe(button(/^Um/))
 })
 
+test('os links da fala abrem em outra aba, entram na navegação por setas e não encerram a conversa', () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true }))
+  render(box({ ...line, links: [{ label: 'GitHub', href: 'https://example.com/' }] }))
+  const link = screen.getByRole('link', { name: /GitHub/ })
+  expect(link.getAttribute('href')).toBe('https://example.com/')
+  expect(link.getAttribute('target')).toBe('_blank')
+  expect(document.activeElement).toBe(button(/Continuar/))
+
+  const clicked = vi.fn((event: Event) => event.preventDefault())
+  link.addEventListener('click', clicked)
+  press('ArrowUp')
+  expect(document.activeElement).toBe(link)
+  press('KeyE')
+  expect(clicked).toHaveBeenCalledOnce()
+  expect(handlers.onAdvance).not.toHaveBeenCalled()
+  expect(handlers.onClose).not.toHaveBeenCalled()
+})
+
 test('Esc e o botão de sair encerram a conversa', () => {
   render(box(line))
   press('Escape')
