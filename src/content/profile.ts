@@ -16,3 +16,9 @@ export const profile = {
   github: 'https://github.com/lucas1vs',
   linkedin: 'https://www.linkedin.com/in/lucasdomingosdev/',
 } as const
+
+/** Contatos mostrados no fim das conversas e dos livros. */
+export const contactLinks = [
+  { label: 'GitHub do Lucas', href: profile.github },
+  { label: 'LinkedIn do Lucas', href: profile.linkedin },
+] as const

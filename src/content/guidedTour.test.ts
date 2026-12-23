@@ -7,6 +7,7 @@ import type { TourContent } from './guidedTour.ts'
 import * as pfmBook from './pfm/book.ts'
 import * as pfmQuestions from './pfm/questions.ts'
 import * as pfmTour from './pfm/tour.ts'
+import { profile } from './profile.ts'
 import { projects } from './projects.ts'
 
 const tours: { id: string; content: TourContent }[] = [
@@ -23,7 +24,7 @@ describe.each(tours)('conteúdo da visita: $id', ({ id, content }) => {
       ...questions.flatMap(({ answer }) => answer),
       ...Object.values(questionsIntro),
       ...Object.values(greetings),
-      ...farewellLines,
+      ...farewellLines.map(({ text }) => text),
     ]
     for (const text of speech) expect(text.length, text).toBeLessThanOrEqual(200)
   })
@@ -48,11 +49,17 @@ describe.each(tours)('conteúdo da visita: $id', ({ id, content }) => {
     const repository = project && project.kind !== 'construction' ? project.repository : ''
     expect(chapters.at(-1)?.links?.[0]?.href).toBe(repository)
   })
+
+  test('a despedida e o livro terminam com os contatos do Lucas', () => {
+    for (const links of [farewellLines.at(-1)?.links, chapters.at(-1)?.links]) {
+      expect(links?.slice(-2).map(({ href }) => href)).toEqual([profile.github, profile.linkedin])
+    }
+  })
 })
 
 describe('precisão do conteúdo do ClinicAgent', () => {
   const { tourLines, questions, farewellLines, chapters } = { ...clinicTour, ...clinicQuestions, ...clinicBook }
-  const visit = [...tourLines.flatMap(({ text, aside }) => [text, ...(aside?.answer ?? [])]), ...farewellLines]
+  const visit = [...tourLines.flatMap(({ text, aside }) => [text, ...(aside?.answer ?? [])]), ...farewellLines.map(({ text }) => text)]
   const book = chapters.flatMap(({ lead, paragraphs }) => [lead, ...paragraphs])
   const sentences = [...visit, ...book, ...questions.flatMap(({ answer }) => answer)].flatMap((text) => text.split(/(?<=[.!?])\s+/))
 
@@ -76,10 +83,18 @@ describe('precisão do conteúdo do ClinicAgent', () => {
   })
 })
 
+test('a primeira fala de cada guia apresenta o projeto, e não a construção da vila', () => {
+  expect(pfmTour.tourLines[0]?.text).toBe(
+    'Ah, uma visita! Que bom receber você. Este é o PFM, um projeto de gestão financeira pessoal criado pelo Lucas Domingos.',
+  )
+  expect(clinicTour.tourLines[0]?.text).toContain('Este é o ClinicAgent, um projeto')
+})
+
 test('o mestre de obras diz em poucas falas que a academia ainda não está pronta', () => {
-  expect(foremanLines).toHaveLength(3)
+  expect(foremanLines).toHaveLength(4)
   for (const { text } of foremanLines) expect(text.length, text).toBeLessThanOrEqual(200)
-  expect(foremanLines.map(({ text }) => text).join(' ')).toMatch(/Estamos levantando.*Ainda tem bastante trabalho.*entrada continua fechada/)
+  expect(foremanLines.map(({ text }) => text).join(' ')).toMatch(/Estamos levantando.*Ainda tem bastante trabalho.*entrada continua fechada.*o Fitness, um projeto.*ainda em construção/)
+  expect(foremanLines.at(-1)?.links?.map(({ href }) => href)).toEqual([profile.github, profile.linkedin])
 })
 
 test('só o Fitness está em construção; ClinicAgent e PFM continuam concluídos', () => {

@@ -112,6 +112,26 @@
   align-items: stretch;
 }
 
+/* Os contatos seguem o visual da pergunta opcional e ficam no mesmo lado. */
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  margin-right: auto;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.375rem 1rem;
+  font-weight: 700;
+  color: var(--text-on-wood);
+  text-decoration: none;
+  background: var(--wood);
+  box-shadow: 0 4px 0 var(--wood-deep);
+}
+
 .next {
   display: inline-flex;
   gap: 0.625rem;
@@ -138,16 +158,19 @@
   }
 }
 
-.options button:hover {
+.options button:hover,
+.link:hover {
   filter: brightness(1.1);
 }
 
-.options button:active {
+.options button:active,
+.link:active {
   box-shadow: none;
   transform: translateY(4px);
 }
 
 .options button:focus-visible,
+.link:focus-visible,
 .close:focus-visible {
   outline: 3px solid #fff;
   box-shadow: 0 0 0 6px #14251b;

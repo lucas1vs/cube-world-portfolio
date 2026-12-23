@@ -342,7 +342,7 @@ describe('visita à clínica', () => {
     press('KeyE')
     finishTour()
     choose('Por enquanto é só')
-    for (const text of farewellLines) {
+    for (const { text } of farewellLines) {
       expect(says(text), text).toBe(true)
       expect(book()).toBeNull()
       press('KeyE')
@@ -499,7 +499,7 @@ describe('visita ao banco', () => {
     }
     expect(says(pfmQuestions.questionsIntro.first)).toBe(true)
     choose('Por enquanto é só')
-    for (const text of pfmTour.farewellLines) {
+    for (const { text } of pfmTour.farewellLines) {
       expect(says(text), text).toBe(true)
       press('KeyE')
     }
@@ -600,12 +600,12 @@ describe('conversa com o mestre de obras', () => {
     act(() => scene.setNearby?.('foreman'))
   }
 
-  test('E inicia a conversa, que passa pelas três falas e volta à vila sem perguntas nem livro', async () => {
+  test('E inicia a conversa, que passa pelas quatro falas e volta à vila sem perguntas nem livro', async () => {
     await meetForeman()
     expect(screen.getByText('Conversar com o mestre de obras')).toBeTruthy()
     press('KeyE')
     expect(scene.mode).toBe('talking')
-    expect(foremanLines).toHaveLength(3)
+    expect(foremanLines).toHaveLength(4)
     for (const { text } of foremanLines) {
       expect(says(text), text).toBe(true)
       expect(dialogue()?.querySelectorAll('[data-option]')).toHaveLength(1)
