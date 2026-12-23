@@ -1,0 +1,35 @@
+version: 2
+
+# Atualizações agrupadas, uma vez por semana. A espera evita versões recém-publicadas, que são as de maior risco.
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      dependencias:
+        update-types: [minor, patch]
+    ignore:
+      # O React Three Fiber 9.8 exige React anterior ao 19.4.
+      - dependency-name: react
+        versions: ['>=19.4']
+      - dependency-name: react-dom
+        versions: ['>=19.4']
+      # O typescript-eslint atual exige TypeScript anterior ao 6.1.
+      - dependency-name: typescript
+        versions: ['>=6.1']
+      # Os tipos acompanham a versão do Node usada no projeto.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']

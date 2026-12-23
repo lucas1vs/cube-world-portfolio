@@ -52,6 +52,8 @@ O site é preparado para o GitHub Pages em `https://lucas1vs.github.io/cube-worl
 
 O caminho `/cube-world-portfolio/` está em `base`, no `vite.config.ts`. Se o site mudar de endereço, atualize também os endereços completos do `index.html` (canônico, Open Graph e dados estruturados). `metadata.test.ts` confere se todos combinam e se repetem o perfil.
 
+A política de conteúdo (CSP) entra no HTML durante o build, pelo `vite.config.ts`, e só libera arquivos do próprio site. Para usar um serviço externo, inclua o endereço dele ali. As actions dos workflows são fixadas pelo commit, e o Dependabot propõe as atualizações toda semana.
+
 Não há `robots.txt` nem `sitemap.xml`: buscadores só leem o `robots.txt` na raiz do domínio, que pertence a outro repositório, e o site tem uma única página.
 
 ## Dispositivos e desempenho
