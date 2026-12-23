@@ -215,6 +215,17 @@
   }
 }
 
+/* Sem teclado nem mouse, o botão de sair cresce e deixa de citar a tecla. */
+@media not all and (any-pointer: fine) {
+  .close {
+    min-height: 2.75rem;
+  }
+
+  .close kbd {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .box,
   .next[data-ready='true'] svg {

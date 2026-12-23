@@ -8,7 +8,8 @@ import { useGuidedTours } from '../guided-tour/useGuidedTours.ts'
 import { InteractionHints } from '../interaction/InteractionHints.tsx'
 import type { NpcId } from '../npcs/models.ts'
 import { ControlsPanel } from '../player/ControlsPanel.tsx'
-import { canExplore, useExploration } from '../player/useExploration.ts'
+import { TouchControls } from '../player/TouchControls.tsx'
+import { canExplore, useExploration, type ControlScheme } from '../player/useExploration.ts'
 import { INITIAL_LOOK, normalizeNickname } from '../player/visitorLook.ts'
 import { VillageBackdrop } from './VillageBackdrop.tsx'
 import styles from './VillageEntrance.module.css'
@@ -20,17 +21,18 @@ export function VillageEntrance() {
   const [hasControls] = useState(canExplore)
   const section = useRef<HTMLElement>(null)
   const backdrop = useRef<HTMLDivElement>(null)
-  const { mode, input, captureFailed, capturing, customize, enter, capture, release, leave } = useExploration(backdrop)
+  const { mode, controls, input, captureFailed, capturing, customize, enter, explore, captureMouse, release, leave } =
+    useExploration(backdrop)
   const [look, setLook] = useState(INITIAL_LOOK)
   const [turn, setTurn] = useState(0)
   const [stage, setStage] = useState<StageArea | null>(null)
   const [nearby, setNearby] = useState<NpcId | null>(null)
   const guide = isGuide(nearby) ? nearby : null
-  const { visits, active, book, act, interrupt } = useGuidedTours({
+  const { visits, active, book, talk, read, act, interrupt } = useGuidedTours({
     mode,
     nearby: guide,
     releaseMouse: release,
-    resumeExploring: capture,
+    resumeExploring: explore,
   })
   const visiting = active !== null
   const talking = visiting && visits[active].place.at !== 'book'
@@ -50,10 +52,12 @@ export function VillageEntrance() {
     [interrupt, leave],
   )
 
+  const exploring = mode === 'exploring'
   // A área ocupa a tela inteira durante a exploração e as conversas, então a página volta ao topo dela.
+  // Em telas baixas, a placa de pausa pode ter rolado a página até o botão Explorar.
   useEffect(() => {
     if (!presenting) section.current?.scrollIntoView({ block: 'start' })
-  }, [presenting, visiting])
+  }, [presenting, visiting, exploring])
 
   return (
     <section ref={section} className={styles.entrance} data-exploring={!presenting} aria-labelledby="titulo">
@@ -94,7 +98,7 @@ export function VillageEntrance() {
             Entrar na vila
           </button>
           <p id={noteId} className={styles.note}>
-            {entranceNote(sceneVisible, hasControls)}
+            {entranceNote(sceneVisible, hasControls, controls)}
           </p>
         </div>
       ) : (
@@ -113,7 +117,26 @@ export function VillageEntrance() {
             />
           ) : active ? (
             <GuidedTour guide={active} visit={visits[active]} onAction={act} />
-          ) : mode === 'exploring' ? (
+          ) : exploring && controls === 'touch' ? (
+            <TouchControls
+              input={input}
+              actions={[
+                ...(guide ? [{ label: 'Conversar', name: GUIDES[guide].invitation, onPress: talk }] : []),
+                ...(book
+                  ? [
+                      {
+                        label: 'Abrir livro',
+                        name: `Abrir livro do ${GUIDES[book].project}`,
+                        detail: severalBooks ? GUIDES[book].project : undefined,
+                        onPress: read,
+                      },
+                    ]
+                  : []),
+              ]}
+              onPause={release}
+              onMouse={captureMouse}
+            />
+          ) : exploring ? (
             <InteractionHints
               hints={[
                 ...(guide ? [{ key: 'E', label: GUIDES[guide].invitation }] : []),
@@ -122,7 +145,9 @@ export function VillageEntrance() {
               ]}
             />
           ) : (
-            !capturing && <ControlsPanel captureFailed={captureFailed} onExplore={capture} onLeave={leave} />
+            !capturing && (
+              <ControlsPanel controls={controls} captureFailed={captureFailed} onExplore={explore} onLeave={leave} />
+            )
           )}
         </>
       )}
@@ -130,8 +155,9 @@ export function VillageEntrance() {
   )
 }
 
-function entranceNote(sceneVisible: boolean, hasControls: boolean) {
-  if (!hasControls) return 'Para caminhar pela vila, abra o site em um computador com teclado e mouse.'
+function entranceNote(sceneVisible: boolean, hasControls: boolean, controls: ControlScheme) {
+  if (!hasControls) return 'Para caminhar pela vila, use uma tela de toque ou um computador com teclado e mouse.'
   if (!sceneVisible) return 'A caminhada fica disponível quando a vila em 3D aparece.'
+  if (controls === 'touch') return 'Caminhe pela vila com os controles na tela.'
   return 'Caminhe pela vila com o teclado e o mouse.'
 }

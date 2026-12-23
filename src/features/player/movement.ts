@@ -26,7 +26,7 @@ export interface Pace {
   turning: number
 }
 
-/** Intenção de movimento, de -1 a 1 em cada eixo, como vem das teclas. */
+/** Intenção de movimento, de -1 a 1 em cada eixo, como vem das teclas ou do analógico. */
 export interface MoveIntent {
   forward: number
   right: number
@@ -42,10 +42,13 @@ export interface PlayerState {
   heading: number
 }
 
-/** Direção no chão, relativa à câmera. Tem comprimento 1, também na diagonal, ou 0 se não há intenção. */
+/**
+ * Direção no chão, relativa à câmera. O comprimento é a fração da velocidade: nunca passa de 1, nem na diagonal,
+ * e fica abaixo dele com o analógico pouco inclinado.
+ */
 export function moveDirection({ forward, right }: MoveIntent, cameraYaw: number): readonly [x: number, z: number] {
-  const length = Math.hypot(forward, right)
-  if (length === 0) return [0, 0]
+  if (forward === 0 && right === 0) return [0, 0]
+  const length = Math.max(1, Math.hypot(forward, right))
   const [sin, cos] = [Math.sin(cameraYaw), Math.cos(cameraYaw)]
   return [(right * cos - forward * sin) / length, (-forward * cos - right * sin) / length]
 }
