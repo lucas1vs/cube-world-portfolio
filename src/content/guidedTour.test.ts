@@ -52,7 +52,7 @@ describe.each(tours)('conteúdo da visita: $id', ({ id, content }) => {
 
   test('a despedida e o livro terminam com os contatos do Lucas', () => {
     for (const links of [farewellLines.at(-1)?.links, chapters.at(-1)?.links]) {
-      expect(links?.slice(-2).map(({ href }) => href)).toEqual([profile.github, profile.linkedin])
+      expect(links?.slice(-3).map(({ href }) => href)).toEqual([`mailto:${profile.email}`, profile.github, profile.linkedin])
     }
   })
 })
@@ -94,7 +94,7 @@ test('o mestre de obras diz em poucas falas que a academia ainda não está pron
   expect(foremanLines).toHaveLength(4)
   for (const { text } of foremanLines) expect(text.length, text).toBeLessThanOrEqual(200)
   expect(foremanLines.map(({ text }) => text).join(' ')).toMatch(/Estamos levantando.*Ainda tem bastante trabalho.*entrada continua fechada.*o Fitness, um projeto.*ainda em construção/)
-  expect(foremanLines.at(-1)?.links?.map(({ href }) => href)).toEqual([profile.github, profile.linkedin])
+  expect(foremanLines.at(-1)?.links?.map(({ href }) => href)).toEqual([`mailto:${profile.email}`, profile.github, profile.linkedin])
 })
 
 test('só o Fitness está em construção; ClinicAgent e PFM continuam concluídos', () => {

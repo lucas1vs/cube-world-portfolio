@@ -90,7 +90,7 @@ export const farewellLines: readonly TalkLine[] = [
   { text: 'Obrigada pela companhia! Preparei um livro com o que vimos hoje e alguns bastidores da construção, para você folhear com calma.' },
   { text: 'Ele fica com você enquanto estiver na vila. Para abrir de novo, use a tecla L ou fale comigo. Boa leitura!' },
   {
-    text: 'Ah, e se ficar alguma dúvida sobre o ClinicAgent, fale com quem o criou! Você encontra o Lucas no GitHub e no LinkedIn.',
+    text: 'Ah, e se ficar alguma dúvida sobre o ClinicAgent, fale com quem o criou! Você encontra o Lucas no GitHub, no LinkedIn e por e-mail.',
     links: contactLinks,
   },
 ]

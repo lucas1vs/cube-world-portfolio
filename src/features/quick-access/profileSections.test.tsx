@@ -35,10 +35,13 @@ test('as competências aparecem em grupos, com a prática que as sustenta e sem 
   expect(container.querySelector('progress, meter')).toBeNull()
 })
 
-test('o contato leva ao GitHub e ao LinkedIn em nova aba, sem expor a página de origem', () => {
+test('o contato tem só e-mail, GitHub e LinkedIn, e os perfis abrem em nova aba sem expor a página de origem', () => {
   render(<ContactSection />)
 
-  const links = screen.getAllByRole('link')
+  const [email, ...links] = screen.getAllByRole('link')
+  expect(email?.getAttribute('href')).toBe(`mailto:${profile.email}`)
+  expect(email?.textContent).toBe(profile.email)
+  expect(email?.hasAttribute('target')).toBe(false)
   expect(links.map((link) => link.getAttribute('href'))).toEqual([profile.github, profile.linkedin])
   for (const link of links) {
     expect(link.getAttribute('target')).toBe('_blank')
