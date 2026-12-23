@@ -88,7 +88,7 @@ export const chapters: readonly Chapter[] = [
       'Todo o código do ClinicAgent é público no GitHub. O README apresenta o sistema e mostra como executá-lo.',
       'Três documentos aprofundam o que você viu aqui: as regras da clínica, o caminho de uma mensagem e o acesso da equipe.',
       'O projeto não tem uma versão pública no navegador, mas quem programa pode executar o sistema no próprio computador, com o Docker.',
-      'Quer trocar uma ideia sobre o ClinicAgent? O Lucas está no GitHub e no LinkedIn.',
+      'Quer trocar uma ideia sobre o ClinicAgent? O Lucas atende por e-mail e está no GitHub e no LinkedIn.',
     ],
     links: [
       { label: 'Ver o repositório no GitHub', href: repository },

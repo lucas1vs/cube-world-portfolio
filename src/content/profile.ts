@@ -13,12 +13,14 @@ export const profile = {
     status: 'Formação concluída',
     text: 'A base sobre a qual desenvolvo os projetos desta vila.',
   },
+  email: 'domingoslucas81@gmail.com',
   github: 'https://github.com/lucas1vs',
   linkedin: 'https://www.linkedin.com/in/lucasdomingosdev/',
 } as const
 
 /** Contatos mostrados no fim das conversas e dos livros. */
 export const contactLinks = [
+  { label: profile.email, href: `mailto:${profile.email}` },
   { label: 'GitHub do Lucas', href: profile.github },
   { label: 'LinkedIn do Lucas', href: profile.linkedin },
 ] as const

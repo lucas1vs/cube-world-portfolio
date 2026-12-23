@@ -95,7 +95,7 @@ export const chapters: readonly Chapter[] = [
       'O ASP.NET Core Identity cuida das contas, o FluentValidation confere os pedidos, o MailKit envia os e-mails e o Serilog registra o que acontece no sistema.',
       'Os testes usam xUnit e Testcontainers, que cria um banco descartável no Docker. O GitHub Actions executa todos a cada proposta de mudança.',
       'O código é público. O README explica as regras e mostra como executar o projeto, e a documentação da API pode ser explorada no Scalar ou no Swagger.',
-      'Quer trocar uma ideia sobre o PFM? O Lucas está no GitHub e no LinkedIn.',
+      'Quer trocar uma ideia sobre o PFM? O Lucas atende por e-mail e está no GitHub e no LinkedIn.',
     ],
     links: [
       { label: 'Ver o repositório no GitHub', href: repository },

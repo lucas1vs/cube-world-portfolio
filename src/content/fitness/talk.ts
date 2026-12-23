@@ -13,7 +13,7 @@ export const tourLines: readonly TalkLine[] = [
   },
   { text: 'Por enquanto, a entrada continua fechada. Quando estiver tudo pronto, você poderá conhecer o lugar!' },
   {
-    text: 'Esta obra representa o Fitness, um projeto do Lucas Domingos ainda em construção. Enquanto isso, dá para ver o trabalho dele no GitHub ou chamar no LinkedIn.',
+    text: 'Esta obra representa o Fitness, um projeto do Lucas Domingos ainda em construção. Enquanto isso, dá para ver o trabalho dele no GitHub ou chamar no LinkedIn e por e-mail.',
     links: contactLinks,
   },
 ]

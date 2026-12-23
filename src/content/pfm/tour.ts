@@ -100,7 +100,7 @@ export const farewellLines: readonly TalkLine[] = [
   { text: 'Foi um prazer fazer as contas com você! Separei um livro sobre o PFM, com o que vimos hoje e alguns detalhes da construção.' },
   { text: 'Ele fica com você enquanto estiver na vila. Para abrir de novo, use a tecla L ou fale comigo. E cuide bem das suas moedas!' },
   {
-    text: 'Ah, mais uma anotação! Se quiser conversar com quem criou o PFM, você encontra o Lucas no GitHub e no LinkedIn.',
+    text: 'Ah, mais uma anotação! Se quiser conversar com quem criou o PFM, você encontra o Lucas no GitHub, no LinkedIn e por e-mail.',
     links: contactLinks,
   },
 ]
