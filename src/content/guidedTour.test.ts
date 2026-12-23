@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import * as clinicBook from './clinicagent/book.ts'
 import * as clinicQuestions from './clinicagent/questions.ts'
 import * as clinicTour from './clinicagent/tour.ts'
+import { tourLines as foremanLines } from './fitness/talk.ts'
 import type { TourContent } from './guidedTour.ts'
 import * as pfmBook from './pfm/book.ts'
 import * as pfmQuestions from './pfm/questions.ts'
@@ -44,7 +45,7 @@ describe.each(tours)('conteúdo da visita: $id', ({ id, content }) => {
   test('o livro tem os nove capítulos e aponta para o repositório do projeto', () => {
     expect(chapters).toHaveLength(9)
     const project = projects.find((candidate) => candidate.id === id)
-    const repository = project && project.kind !== 'idea' ? project.repository : ''
+    const repository = project && project.kind !== 'construction' ? project.repository : ''
     expect(chapters.at(-1)?.links?.[0]?.href).toBe(repository)
   })
 })
@@ -73,4 +74,18 @@ describe('precisão do conteúdo do ClinicAgent', () => {
   test('a visita e o livro dizem que a conversa funciona em um ambiente de demonstração', () => {
     for (const texts of [visit, book]) expect(texts.some((text) => /ambiente de demonstração/i.test(text))).toBe(true)
   })
+})
+
+test('o mestre de obras diz em poucas falas que a academia ainda não está pronta', () => {
+  expect(foremanLines).toHaveLength(3)
+  for (const { text } of foremanLines) expect(text.length, text).toBeLessThanOrEqual(200)
+  expect(foremanLines.map(({ text }) => text).join(' ')).toMatch(/Estamos levantando.*Ainda tem bastante trabalho.*entrada continua fechada/)
+})
+
+test('só o Fitness está em construção; ClinicAgent e PFM continuam concluídos', () => {
+  expect(projects.map(({ id, kind }) => [id, kind])).toEqual([
+    ['clinicagent', 'finished'],
+    ['pfm', 'finished'],
+    ['fitness', 'construction'],
+  ])
 })

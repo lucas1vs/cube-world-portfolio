@@ -162,25 +162,34 @@ function addBank(grid: VoxelGrid, x: number, z: number) {
   for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) if (Math.hypot(i, j) < 3.4) grid.set(x + 19 + i, 30 + j, z - 7, i === 0 && Math.abs(j) < 2 ? hex('#b9851a') : gold)
 }
 
-function addGym(grid: VoxelGrid, x: number, z: number) {
+/** Obra da academia: base e paredes de pedra incompletas, estrutura de madeira, andaime e cerca. */
+function addGymSite(grid: VoxelGrid, x: number, z: number) {
+  const plank = hex('#c08a4e')
+  const beam = hex('#8a5730')
   const orange = hex('#f28233')
-  const orangeDark = hex('#d96a20')
-  const dark = hex('#414652')
-  const glass = hex('#a5e4f1')
-  grid.box(x, 0, z, 36, 18, 18, orange)
-  grid.box(x, 0, z, 36, 2, 18, dark)
-  for (let i = 0; i < 36; i += 6) grid.box(x + i, 2, z - 1, 1, 16, 1, orangeDark)
-  grid.box(x, 13, z - 1, 36, 2, 1, hex('#fff0d9'))
-  grid.box(x - 1, 18, z - 2, 38, 3, 21, dark)
-  grid.box(x + 3, 3, z - 1, 16, 8, 1, dark)
-  for (const offset of [4, 9, 14]) grid.box(x + offset, 4, z - 2, 4, 6, 1, glass)
-  grid.box(x + 24, 0, z - 1, 7, 10, 1, dark)
-  grid.box(x + 25, 0, z - 2, 5, 9, 1, hex('#5a6170'))
-  // Halter no telhado.
-  grid.box(x + 15, 21, z, 6, 5, 2, dark)
-  grid.box(x + 6, 27, z, 24, 2, 2, STONE)
-  for (const [offset, bottom, h] of [[5, 25, 6], [7, 23, 10], [9, 23, 10], [25, 23, 10], [27, 23, 10], [29, 25, 6]] as const)
-    grid.box(x + offset, bottom, z - 1, 2, h, 4, offset % 4 === 1 ? dark : hex('#565c6a'))
+  grid.box(x, 0, z, 36, 1, 18, STONE_DARK)
+  // Pedra em fiadas que descem para o lado ainda aberto.
+  for (let i = 0; i < 36; i += 3) {
+    const height = i < 14 ? 8 : 4 + Math.floor(noise(i, 7) * 4)
+    if (i < 13 || i > 21) grid.box(x + i, 1, z, 3, height, 2, i % 2 ? STONE : hex('#b9bdc2'))
+    grid.box(x + i, 1, z + 16, 3, height + 3, 2, STONE)
+  }
+  grid.box(x, 9, z + 15, 22, 9, 2, plank)
+  for (let k = 0; k < 18; k += 3) grid.box(x, 1, z + k, 2, 14, 3, k % 2 ? plank : hex('#b27c43'))
+  // Pilares, vigas e tesouras do telhado, só com parte das tábuas.
+  for (const i of [0, 12, 22, 34]) for (const k of [0, 16]) grid.box(x + i, 1, z + k, 2, 19, 2, beam)
+  for (const k of [0, 16]) grid.box(x - 1, 19, z + k, k ? 38 : 26, 2, 2, beam)
+  for (const i of [0, 11, 22])
+    for (let step = 0; step < 9; step++) for (const k of [step, 17 - step]) grid.box(x + i, 21 + step, z + k, 2, 2, 1, beam)
+  grid.box(x - 1, 30, z + 8, 27, 1, 2, beam)
+  for (let step = 0; step < 6; step++) grid.box(x + 2, 22 + step, z + step, 9 - (step % 3), 1, 1, plank)
+  // Andaime.
+  for (const i of [23, 30, 37]) for (const k of [-5, -2]) grid.box(x + i, 0, z + k, 1, 19, 1, plank)
+  for (const y of [8, 15]) grid.box(x + 22, y, z - 6, 17, 1, 5, beam)
+  for (let i = 0; i < 7; i++) grid.set(x + 24 + i, 1 + i, z - 5, plank)
+  // Cerca da obra com a cor do projeto.
+  for (let i = -2; i < 40; i += 5) grid.box(x + i, 0, z - 9, 1, 5, 1, beam)
+  grid.box(x - 3, 3, z - 9, 43, 1, 1, orange)
 }
 
 function addForest(grid: VoxelGrid) {
@@ -227,7 +236,7 @@ export function villageArt() {
   addForest(grid)
   addClinic(grid, -68, 140)
   addBank(grid, -17, 156)
-  addGym(grid, 34, 138)
+  addGymSite(grid, 34, 138)
   addGate(grid)
   addMeadow(grid)
 

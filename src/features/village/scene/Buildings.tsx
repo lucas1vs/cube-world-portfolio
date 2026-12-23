@@ -4,13 +4,13 @@ import { groundHeight } from '../world/ground.ts'
 import { BUILDINGS, type BuildingId, type BuildingSite } from '../world/layout.ts'
 import { buildBank } from '../world/models/bank.ts'
 import { buildClinic } from '../world/models/clinic.ts'
-import { buildGym } from '../world/models/gym.ts'
+import { buildGymSite } from '../world/models/gymSite.ts'
 import { voxelMaterial } from './materials.ts'
 
 const MODELS: Record<BuildingId, () => BufferGeometry> = {
   clinic: buildClinic,
   bank: buildBank,
-  gym: buildGym,
+  gym: buildGymSite,
 }
 
 export function Buildings() {

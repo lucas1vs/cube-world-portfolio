@@ -1,5 +1,5 @@
-import type { TourContent } from '../../content/guidedTour.ts'
-import type { VisitAction, VisitState } from './visit.ts'
+import type { TalkContent, TourContent } from '../../content/guidedTour.ts'
+import { isTour, type VisitAction, type VisitState } from './visit.ts'
 
 export interface Choice {
   label: string
@@ -20,8 +20,20 @@ export interface Speech {
 const NEXT = 'Continuar'
 const goodbye: Choice = { label: 'Até logo', action: { type: 'leave' } }
 
-/** O que o guia diz no momento atual, ou `null` quando ele não está falando. */
-export function currentSpeech(
+/** O que o morador diz no momento atual, ou `null` quando ele não está falando. */
+export function currentSpeech(content: TalkContent | TourContent, visit: VisitState): Speech | null {
+  if (isTour(content)) return tourSpeech(content, visit)
+  if (visit.place.at !== 'tour') return null
+  const { line } = visit.place
+  return {
+    id: `talk-${line}`,
+    text: content.tourLines[line]?.text ?? '',
+    choices: [],
+    next: line === content.tourLines.length - 1 ? goodbye.label : NEXT,
+  }
+}
+
+function tourSpeech(
   { farewellLines, greetings, questions, questionsIntro, tourLines }: TourContent,
   { place, asked, hasBook }: VisitState,
 ): Speech | null {

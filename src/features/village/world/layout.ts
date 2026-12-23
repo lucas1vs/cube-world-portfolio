@@ -150,8 +150,16 @@ export const FOUNTAIN: Placement = { at: PLAZA.at }
 
 export const SIGNPOST: Placement = { at: [4.3, 5.4] }
 
-export const BARRELS: readonly Placement[] = [{ at: [-10.3, 23] }, { at: [-11.2, 22.4], scale: 0.85 }]
-export const CRATES: readonly Placement[] = [{ at: [10.4, 22.9] }, { at: [11.5, 22.5], scale: 0.8, turns: 1 }]
+export const BARRELS: readonly Placement[] = [
+  { at: [-10.3, 23] },
+  { at: [-11.2, 22.4], scale: 0.85 },
+  { at: [18.5, -2.2], scale: 0.9 },
+]
+export const CRATES: readonly Placement[] = [
+  { at: [10.4, 22.9] },
+  { at: [11.5, 22.5], scale: 0.8, turns: 1 },
+  { at: [17.4, -2.2], scale: 0.9 },
+]
 
 /** Escrivaninha do banqueiro, no alto da escadaria, ao lado da porta do cofre. */
 export const LEDGER_DESK: Placement = { at: [-1.9, -22.15] }
@@ -167,10 +175,33 @@ export const GATE_FLAGS: readonly Placement[] = [
   { at: [7.9, 24], scale: 0.6 },
 ]
 
-/** Trechos de cerca, de ponta a ponta e sempre retos em x ou z. */
-export const FENCES: readonly (readonly [Point, Point])[] = [
+/** Trecho de cerca, de ponta a ponta e sempre reto em x ou z. */
+export type FenceSection = readonly [Point, Point]
+
+export const FENCES: readonly FenceSection[] = [
   [[-22, 24], [-10, 24]],
   [[10, 24], [22, 24]],
   [[-22, 24], [-22, 14]],
   [[22, 24], [22, 14]],
 ]
+
+/**
+ * Canteiro da obra da academia: o pátio entre a construção e a cerca, que só os trabalhadores usam.
+ * A cerca encosta nas duas pontas da construção e, com o portão, fecha a volta toda.
+ */
+export const SITE_FENCES: readonly FenceSection[] = [
+  [[7.2, -5.25], [7.2, -1.25]],
+  [[7, -1.25], [13, -1.25]],
+  [[17, -1.25], [23, -1.25]],
+  [[22.8, -1.25], [22.8, -5.25]],
+]
+/** Chão do canteiro, de terra pisada. */
+export const SITE_YARD = { at: [15, -3.2] as Point, halfSize: [8, 2.2] as Point }
+export const SITE_GATE: Placement = { at: [15, -1.25] }
+/** Placa pendurada na viga sobre a entrada: `height` é medida a partir do chão. */
+export const SITE_SIGN = { at: [15, -4.84], height: 4.35 } as const satisfies Placement & { height: number }
+export const WORKBENCH: Placement = { at: [9.2, -2.3] }
+export const PLANK_PILES: readonly Placement[] = [{ at: [12.4, -2] }]
+/** Onde o carregador pega as pedras, no pátio, e onde as deixa, dentro do salão. */
+export const STONE_PILES: readonly Placement[] = [{ at: [10.75, -3.9] }, { at: [15, -9.7], turns: 1 }]
+export const MASON_WALL: Placement = { at: [20.1, -2.25] }

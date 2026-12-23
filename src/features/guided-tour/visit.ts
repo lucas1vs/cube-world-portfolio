@@ -1,4 +1,4 @@
-import type { TourContent } from '../../content/guidedTour.ts'
+import type { TalkContent, TourContent } from '../../content/guidedTour.ts'
 
 /**
  * Onde o visitante está na visita. É sempre um único lugar: por isso o guia nunca fala
@@ -47,8 +47,25 @@ export type VisitAction =
 
 export const initialVisit: VisitState = { place: { at: 'away' }, reached: 0, hasBook: false, asked: [], chapter: 0 }
 
+/** Se a conversa é uma visita guiada, com perguntas e livro, ou só algumas falas. */
+export const isTour = (content: TalkContent | TourContent): content is TourContent => 'chapters' in content
+
 /** Uma ação que não vale no lugar atual é ignorada, então a visita nunca chega a um estado sem saída. */
-export function visitReducer(content: TourContent, state: VisitState, action: VisitAction): VisitState {
+export function visitReducer(content: TalkContent | TourContent, state: VisitState, action: VisitAction): VisitState {
+  return isTour(content) ? tourReducer(content, state, action) : talkReducer(content, state, action)
+}
+
+/** Conversa curta: percorre as falas e se despede. Quem volta a ouve do começo. */
+function talkReducer({ tourLines }: TalkContent, state: VisitState, action: VisitAction): VisitState {
+  const { place } = state
+  if (action.type === 'talk' && place.at === 'away') return { ...state, place: { at: 'tour', line: 0 } }
+  if (place.at !== 'tour') return state
+  if (action.type === 'leave') return { ...state, place: { at: 'away' } }
+  if (action.type !== 'advance') return state
+  return { ...state, place: place.line + 1 < tourLines.length ? { at: 'tour', line: place.line + 1 } : { at: 'away' } }
+}
+
+function tourReducer(content: TourContent, state: VisitState, action: VisitAction): VisitState {
   const { chapters, questions, tourLines } = content
   const { place } = state
   const go = (next: Place): VisitState => ({ ...state, place: next })

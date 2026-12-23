@@ -1,7 +1,15 @@
-/** Formato do conteúdo de uma visita guiada. Cada projeto traz os próprios textos em `content/<projeto>/`. */
+/** Formato do conteúdo das conversas da vila. Cada projeto traz os próprios textos em `content/<projeto>/`. */
 
-export interface TourLine {
+export interface TalkLine {
   text: string
+}
+
+/** Conversa curta: só falas em sequência, sem perguntas nem livro. */
+export interface TalkContent {
+  tourLines: readonly TalkLine[]
+}
+
+export interface TourLine extends TalkLine {
   /** Escolha opcional desta fala. Quem não quiser responder ou perguntar só continua. */
   aside?: { question: string; answer: readonly string[] }
 }
@@ -19,6 +27,7 @@ export interface Chapter {
   links?: readonly { label: string; href: string }[]
 }
 
+/** Visita guiada completa, com perguntas e um livro no fim. */
 export interface TourContent {
   tourLines: readonly TourLine[]
   questions: readonly Question[]

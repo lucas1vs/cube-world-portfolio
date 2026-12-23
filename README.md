@@ -63,9 +63,17 @@ Já existem `village/` (tela de entrada e vila 3D), `player/` (personagem, contr
 | `scene/materials.ts` | Materiais, com vento, bandeiras e água animados na GPU |
 | `world/footprints.ts` | Volumes simplificados das três construções |
 | `world/models/` | Modelos em voxels: construções, árvores, plantas e objetos |
+| `world/models/gymSite.ts`, `world/models/siteProps.ts` | Obra da academia: a construção incompleta e os objetos do canteiro |
+| `scene/ConstructionSite.tsx` | Põe na cena a cerca, o portão, a placa e os materiais da obra |
 | `voxel/` | Converte blocos em malhas, sem depender da vila |
 
 Para mudar a vila de lugar ou acrescentar objetos, comece por `world/layout.ts`. `world/` e `voxel/` não usam React, então podem ser testados sem GPU.
+
+### Obra da academia
+
+O Fitness ainda está em construção, e a vila mostra isso: no lugar dele há uma obra. A cerca, o portão e as paredes formam uma volta fechada, então o visitante observa de fora. As posições ficam em `world/layout.ts` (`SITE_*`), as medidas de colisão em `world/explorable.ts` e `world/footprints.ts`, e `explorable.test.ts` confere que ninguém entra nem fica preso.
+
+Quando a academia existir, troque o modelo `gym` em `scene/Buildings.tsx`, os volumes em `footprints.ts` e retire o canteiro.
 
 ### Personagem e exploração
 
@@ -110,12 +118,15 @@ Para um novo aventureiro, inclua-o em `roster.ts`, desenhe-o em `player/models/`
 
 | Caminho em `src/features/npcs/` | Responsabilidade |
 | --- | --- |
-| `models.ts` | Modelos em voxels, com as mesmas proporções e as mesmas seis partes |
-| `behavior.ts` | Estados (descanso, gesto, giro e caminhada), pontos do trajeto e pausas |
+| `modelParts.ts` | Proporções, cores e as seis partes comuns a todos os modelos |
+| `models.ts`, `crew.ts` | Modelos em voxels: os moradores e a equipe da obra |
+| `behavior.ts` | Estados (descanso, gesto, giro e caminhada), pontos do trajeto, pausas e carga |
 | `pose.ts` | Transforma o estado em pose: repouso, passada e gestos |
 | `Npc.tsx` | Aplica a pose ao modelo na cena |
 
 `behavior.ts` e `pose.ts` não usam React nem Three.js. Para um novo morador, crie o modelo em `NPC_MODELS` e inclua lugar, gestos e trajeto em `world/residents.ts`. `residents.test.ts` confere a folga do trajeto em relação a construções, objetos e outros moradores. Para um novo gesto, inclua a duração em `behavior.ts` e o desenho em `pose.ts`.
+
+Um ponto do trajeto com `cargo` faz o morador se abaixar e pegar ou deixar o que o modelo traz em `cargo`. É assim que o carregador leva pedras para dentro da obra.
 
 Tudo o que se move sozinho deve ler `villageClock`, e não o tempo do quadro. É isso que faz a pausa valer para a vila inteira.
 
@@ -123,11 +134,14 @@ Tudo o que se move sozinho deve ler `villageClock`, e não o tempo do quadro. É
 
 Perto da enfermeira ou do banqueiro, E inicia a conversa. A enfermeira apresenta o ClinicAgent, e o banqueiro, o PFM. Cada um responde a perguntas e entrega o próprio livro, que reabre com L ou falando com ele.
 
+O mestre de obras usa o mesmo caminho para uma conversa curta: só falas, sem perguntas nem livro.
+
 | Caminho em `src/` | Responsabilidade |
 | --- | --- |
 | `content/guidedTour.ts` | Formato do conteúdo de uma visita |
 | `content/clinicagent/`, `content/pfm/` | Falas, perguntas e capítulos de cada projeto, em dados sem React |
-| `features/guided-tour/guides.ts` | Quem apresenta cada projeto: nome, retrato, conteúdo e capa do livro |
+| `content/fitness/talk.ts` | Falas do mestre de obras |
+| `features/guided-tour/guides.ts` | Quem conversa (`SPEAKERS`) e, entre eles, quem apresenta um projeto (`GUIDES`) |
 | `features/guided-tour/visit.ts` | Estados e transições de uma visita, em uma função pura |
 | `features/guided-tour/tours.ts` | Uma visita independente por guia, só uma aberta por vez, e o livro que L abre |
 | `features/guided-tour/conversation.ts` | Traduz o estado em fala e opções |
@@ -136,7 +150,7 @@ Perto da enfermeira ou do banqueiro, E inicia a conversa. A enfermeira apresenta
 | `features/dialogue/`, `features/book/` | Caixa de conversa e livro, sem conhecer os projetos |
 | `features/village/world/interactions.ts` | Quem conversa e a que distância |
 
-Para uma nova visita, escreva o conteúdo em `content/`, acrescente o morador em `guides.ts` e o alcance em `interactions.ts`. `content/guidedTour.test.ts` confere o tamanho dos textos.
+Para uma conversa curta, basta um conteúdo só com `tourLines`, uma entrada em `SPEAKERS` e o alcance em `interactions.ts`. Para uma nova visita, escreva o conteúdo em `content/`, acrescente o morador em `guides.ts` e o alcance em `interactions.ts`. `content/guidedTour.test.ts` confere o tamanho dos textos.
 
 O conteúdo segue o repositório de cada projeto. Quando um deles mudar, revise a pasta correspondente: o que ainda não existe nunca deve aparecer como pronto.
 
@@ -154,7 +168,7 @@ O conteúdo segue o repositório de cada projeto. Quando um deles mudar, revise 
 - **Sem motor de física:** o personagem é um círculo e os obstáculos são círculos e caixas. Isso cobre uma vila plana sem pulo nem objetos soltos.
 - **Movimento sem estado do React:** posição e câmera ficam em referências e são atualizadas em `useFrame`.
 - **A câmera contorna em vez de só encurtar:** sem espaço atrás do personagem, ela desvia para o lado livre da parede (`swing`) ou sobe diante de uma encosta (`raise`), e volta ao ângulo do mouse quando o caminho abre. O encurtamento fica como garantia de que ela nunca atravessa uma parede.
-- **Construções reconhecíveis pela silhueta:** a clínica é baixa com um farol de cruz, o banco é um templo com cúpula e a academia é um haltere deitado. Letreiros e cores só reforçam a forma.
+- **Construções reconhecíveis pela silhueta:** a clínica é baixa com um farol de cruz, o banco é um templo com cúpula e a academia, por enquanto, é uma obra com andaime. Letreiros e cores só reforçam a forma.
 - **Folhagem que some perto da câmera:** as árvores se dissolvem em pontilhado a poucos metros, então a câmera pode passar por dentro das copas.
 - **Animação procedural, sem dependências:** os personagens são peças rígidas, então cada pose é calculada direto do estado.
 - **O pé apoiado não desliza:** o tamanho do passo vem da velocidade, e o pé no chão recua exatamente o que o corpo avança.

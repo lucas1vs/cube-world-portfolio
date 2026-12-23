@@ -1,4 +1,4 @@
-import { BUILDINGS, CLEARING, PATHS, PATH_HALF_WIDTH, PLAZA, ROAD, ROAD_HALF_WIDTH, type Point } from './layout.ts'
+import { BUILDINGS, CLEARING, PATHS, PATH_HALF_WIDTH, PLAZA, ROAD, ROAD_HALF_WIDTH, SITE_YARD, type Point } from './layout.ts'
 import { clamp01, hash, lerp, patches, pick, smoothstep } from './noise.ts'
 import { palette } from './palette.ts'
 
@@ -84,6 +84,11 @@ export function groundColor(x: number, z: number): number {
     if (fromPlaza < -0.4) return pick(palette.cobble, grain)
     return pick(palette.dirt, patches(x, z, 2.6) * 0.85 + grain * 0.15)
   }
+  // Terra pisada no canteiro da obra, que se desfaz em grama perto da cerca.
+  const [yardX, yardZ] = [Math.abs(x - SITE_YARD.at[0]) - SITE_YARD.halfSize[0], Math.abs(z - SITE_YARD.at[1]) - SITE_YARD.halfSize[1]]
+  const yard = Math.max(yardX, yardZ) + patches(x, z, 1.3) * 1.2
+  if (yard < 0) return pick(palette.dirt, patches(x, z, 2) * 0.7 + grain * 0.3)
+  if (yard < 0.4) return pick(palette.wornGrass, grain)
   if (edge < 0.7) return pick(palette.wornGrass, grain)
   const tone = patches(x, z, 7) * 0.75 + patches(x, z, 2.5) * 0.25
   return clearingReach(x, z) > 1.25 ? pick(palette.hill, tone) : pick(palette.grass, tone)

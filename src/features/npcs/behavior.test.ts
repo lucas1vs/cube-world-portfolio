@@ -134,6 +134,26 @@ describe('quem anda', () => {
     expect(npc.z).toBeLessThan(-4)
   })
 
+  test('pega a carga em um ponto e a deixa no outro, abaixado e parado', () => {
+    const plan: NpcPlan = {
+      ...walker,
+      id: 'porter',
+      route: [{ at: [0, -4], cargo: 'take' }, { at: [2, -2], via: true }, { at: [0, 0], cargo: 'drop' }],
+    }
+    const npc = createNpc(plan, 0, field)
+    const changes: { carrying: boolean; z: number }[] = []
+    let before = npc.carrying
+    run(npc, plan, 60, () => {
+      if (npc.carrying === before) return
+      before = npc.carrying
+      expect([npc.phase, npc.action]).toEqual(['act', 'load'])
+      expect(playerSpeed(npc)).toBeLessThan(0.05)
+      changes.push({ carrying: npc.carrying, z: Math.round(npc.z) })
+    })
+    expect(changes.slice(0, 4).map(({ carrying }) => carrying)).toEqual([true, false, true, false])
+    for (const { carrying, z } of changes) expect(z).toBeCloseTo(carrying ? -4 : 0)
+  })
+
   test('com tempo parado, nada muda, em qualquer fase', () => {
     const npc = createNpc(walker, 0, field)
     for (const phase of ['rest', 'turn', 'walk'] as const) {

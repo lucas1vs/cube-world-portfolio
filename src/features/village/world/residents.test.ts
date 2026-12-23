@@ -38,9 +38,9 @@ function track({ at, route }: NpcPlan) {
   return [at, ...segment(at, first.at), ...route.flatMap((from, i) => segment(from.at, (route[i + 1] ?? first).at))]
 }
 
-test('são cinco moradores diferentes, um para cada modelo, e dois deles andam', () => {
+test('são oito moradores diferentes, um para cada modelo, e três deles andam', () => {
   expect(RESIDENTS.map(({ id }) => id).sort()).toEqual(Object.keys(NPC_MODELS).sort())
-  expect(RESIDENTS.filter(({ route }) => route)).toHaveLength(2)
+  expect(RESIDENTS.filter(({ route }) => route).map(({ id }) => id).sort()).toEqual(['explorer', 'porter', 'villager'])
 })
 
 test.each(RESIDENTS)('o lugar e o trajeto têm folga e ficam na área explorável: $id', (plan) => {
@@ -69,19 +69,21 @@ test('os trajetos não se cruzam nem passam por quem está parado ou pelo ponto 
 })
 
 describe('cinco minutos de vila', () => {
-  test('ninguém atravessa nada, dá saltos ou fica preso, e os dois trajetos se repetem', () => {
+  test('ninguém atravessa nada, dá saltos ou fica preso, e os trajetos se repetem', () => {
     const { residents, bodies, moveVisitor } = populate(RESIDENTS, villageWorld)
     // O visitante fica longe, para não interromper ninguém.
     moveVisitor(SPAWN.at[0], SPAWN.at[1])
     const laps = residents.map(() => 0)
+    const loads = residents.map(() => 0)
     const phases = residents.map(() => new Set<NpcPhase>())
     let nearest = Infinity
     for (let frame = 0; frame < 300 / FRAME; frame++) {
       residents.forEach(({ plan, state, world }, i) => {
-        const { x, z, heading, target } = state
+        const { x, z, heading, target, carrying } = state
         stepNpc(state, plan, FRAME, world, bodies)
         phases[i]?.add(state.phase)
         if (state.target < target) laps[i] = (laps[i] ?? 0) + 1
+        if (state.carrying !== carrying) loads[i] = (loads[i] ?? 0) + 1
         if (Math.hypot(state.x - x, state.z - z) > NPC_PACE.speed * FRAME + 1e-6) expect.fail(`${plan.id} saltou`)
         if (Math.abs(state.heading - heading) > 0.2) expect.fail(`${plan.id} virou de repente`)
         if (frame % 6 === 0) nearest = Math.min(nearest, clearance(state.x, state.z))
@@ -92,6 +94,8 @@ describe('cinco minutos de vila', () => {
       if (plan.route) {
         expect(laps[i]).toBeGreaterThanOrEqual(2)
         expect(phases[i]).toEqual(new Set(['rest', 'act', 'turn', 'walk']))
+        // Quem carrega algo pega e deixa a cada volta.
+        expect(loads[i]).toBeGreaterThanOrEqual(plan.id === 'porter' ? 4 : 0)
       } else {
         expect([state.x, state.z]).toEqual([...plan.at])
         expect(phases[i]).toEqual(new Set(['rest', 'act']))

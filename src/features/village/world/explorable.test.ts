@@ -7,13 +7,15 @@ import type { Obstacle } from '../../player/walkableWorld.ts'
 import { EXPLORABLE_REACH, villageWorld } from './explorable.ts'
 import { BUILDING_SUNKEN, BUILDING_VOXEL } from './footprints.ts'
 import { clearingReach, distanceToWalkway, groundHeight } from './ground.ts'
-import { BUILDINGS, PLAZA, SPAWN, type BuildingId, type BuildingSite } from './layout.ts'
+import { BUILDINGS, PLAZA, SITE_FENCES, SITE_GATE, SPAWN, type BuildingId, type BuildingSite } from './layout.ts'
 import { buildBank } from './models/bank.ts'
 import { buildClinic } from './models/clinic.ts'
-import { buildGym } from './models/gym.ts'
+import { buildGymSite } from './models/gymSite.ts'
+import { talkerNear } from './interactions.ts'
 import { hash } from './noise.ts'
+import { RESIDENTS } from './residents.ts'
 
-const MODELS: Record<BuildingId, () => BufferGeometry> = { clinic: buildClinic, bank: buildBank, gym: buildGym }
+const MODELS: Record<BuildingId, () => BufferGeometry> = { clinic: buildClinic, bank: buildBank, gym: buildGymSite }
 
 /** Simulações longas só gastam CPU: em um servidor lento do CI, passam dos 5 segundos padrão do Vitest. */
 const SIMULATION_TIMEOUT = 30_000
@@ -150,6 +152,57 @@ function looseParts(geometry: BufferGeometry) {
   }
   return quads.length - grounded.size
 }
+
+describe('obra da academia', () => {
+  const corners = SITE_FENCES.flat()
+  const [left, right] = [Math.min(...corners.map(([x]) => x)), Math.max(...corners.map(([x]) => x))]
+  const front = SITE_GATE.at[1]
+  const site = BUILDINGS.find(({ id }) => id === 'gym') as BuildingSite
+  /** Fundo da construção, medido no próprio modelo. */
+  const back = (() => {
+    const position = buildGymSite().getAttribute('position')
+    return site.at[1] + Math.min(...Array.from({ length: position.count }, (_, i) => position.getZ(i)))
+  })()
+  const inside = (x: number, z: number) => x > left && x < right && z > back && z < front
+
+  test('os trabalhadores ficam dentro da área cercada e o mestre de obras, do lado de fora', () => {
+    const place = (id: string) => RESIDENTS.find((plan) => plan.id === id)
+    for (const id of ['carpenter', 'porter', 'mason']) {
+      const plan = place(id)
+      const points = [plan?.at, ...(plan?.route ?? []).map(({ at }) => at)]
+      for (const at of points) expect(at && inside(...at), id).toBe(true)
+    }
+    const foreman = place('foreman')?.at
+    expect(foreman && inside(...foreman)).toBe(false)
+  })
+
+  test('ninguém alcança o canteiro nem o interior, mas dá para chegar à cerca e conversar com o mestre', () => {
+    expect(reachable.filter(([x, z]) => inside(x, z))).toEqual([])
+    for (let x = left; x <= right; x += 2) expect(canReach(x, front + 1, 1), `em x = ${x}`).toBe(true)
+    expect(reachable.some(([x, z]) => talkerNear(x, z) === 'foreman')).toBe(true)
+  })
+
+  test('correr contra a obra de qualquer lado, em quadros rápidos ou lentos, não atravessa nem prende', () => {
+    const middle = [(left + right) / 2, (front + back) / 2] as const
+    const around = reachable.filter(([x, z]) => x > left - 2 && x < right + 2 && z > back - 2 && z < front + 2)
+    expect(around.length).toBeGreaterThan(80)
+    for (const start of around)
+      for (const delta of [1 / 60, 0.25]) {
+        const player = createPlayer(start, 0, villageWorld)
+        const run = (yaw: number) => {
+          for (let time = 0; time < 1.5; time += delta) {
+            stepPlayer(player, { forward: 1, right: 0 }, yaw, delta, villageWorld)
+            if (inside(player.x, player.z)) expect.fail(`entrou em ${player.x}, ${player.z}, vindo de ${start.join()}`)
+          }
+        }
+        const toward = Math.atan2(start[0] - middle[0], start[1] - middle[1])
+        run(toward)
+        const stopped = [player.x, player.z] as const
+        run(toward + Math.PI)
+        expect(Math.hypot(player.x - stopped[0], player.z - stopped[1]), `preso em ${stopped.join()}`).toBeGreaterThan(1)
+      }
+  }, SIMULATION_TIMEOUT)
+})
 
 describe('caminhadas aleatórias', () => {
   test('ninguém atravessa obstáculos, sai da área, afunda ou fica preso, e a câmera fica fora das paredes', () => {

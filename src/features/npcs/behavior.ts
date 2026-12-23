@@ -5,12 +5,14 @@ import { hash, lerp } from '../village/world/noise.ts'
 import type { NpcId } from './models.ts'
 
 /** Gestos que um morador faz parado. Cada um é desenhado em `pose.ts`. */
-export type NpcAction = 'survey' | 'lookout' | 'greet' | 'notes' | 'ledger' | 'stretch' | 'curl' | 'basket'
+export type NpcAction = 'survey' | 'lookout' | 'greet' | 'notes' | 'ledger' | 'basket' | 'hammer' | 'lay' | 'load'
 
 export interface Waypoint {
   at: readonly [x: number, z: number]
   /** Só passa por aqui, sem parar: serve para contornar obstáculos. */
   via?: boolean
+  /** Ao chegar, abaixa-se e pega (`take`) ou deixa (`drop`) a carga do modelo. */
+  cargo?: 'take' | 'drop'
 }
 
 /** Tudo o que define um morador além do modelo. Um novo morador é só mais um destes. */
@@ -36,9 +38,10 @@ const ACTION_SECONDS: Record<NpcAction, number> = {
   greet: 3,
   notes: 5,
   ledger: 4.5,
-  stretch: 6.5,
-  curl: 6,
   basket: 4.5,
+  hammer: 9,
+  lay: 8,
+  load: 2.6,
 }
 const REST_SECONDS = [1.4, 3.6] as const
 /** Tempo que um gesto leva para aparecer e sumir. */
@@ -65,6 +68,9 @@ export interface NpcState extends PlayerState {
   stride: number
   stepping: number
   glance: number
+  /** Se a carga está nos braços e, de 0 a 1, quanto eles já a seguram. */
+  carrying: boolean
+  grip: number
   /** Onde o morador está, visto como obstáculo pelos outros. Nunca é trocado, só atualizado. */
   body: Circle
   seed: number
@@ -83,6 +89,8 @@ export function createNpc({ at, heading, actions }: NpcPlan, seed: number, world
     stride: 0,
     stepping: 0,
     glance: 0,
+    carrying: false,
+    grip: 0,
     body: { x: at[0], z: at[1], radius: NPC_RADIUS },
     seed,
   }
@@ -96,6 +104,14 @@ function enter(npc: NpcState, phase: NpcPhase, duration = Infinity) {
   npc.duration = duration
 }
 const rest = (npc: NpcState) => enter(npc, 'rest', lerp(REST_SECONDS[0], REST_SECONDS[1], chance(npc, 1)))
+
+/** Pega ou deixa a carga no ponto mais baixo do gesto, quando os braços estão junto da pilha. */
+function handleCargo(npc: NpcState, { route }: NpcPlan) {
+  if (npc.phase !== 'act' || npc.action !== 'load' || npc.elapsed < npc.duration / 2) return
+  // O destino já mudou na chegada: a pilha é a do ponto anterior.
+  const arrived = route?.at(npc.target - 1)
+  if (arrived?.cargo) npc.carrying = arrived.cargo === 'take'
+}
 
 /** Escolhe o que fazer quando um descanso ou gesto termina. */
 function decide(npc: NpcState, { actions, route }: NpcPlan) {
@@ -147,6 +163,7 @@ export function stepNpc(
   if (delta <= 0) return
   npc.time += delta
   npc.elapsed += delta
+  handleCargo(npc, plan)
   if (listener && npc.phase === 'act') npc.duration = Math.min(npc.duration, npc.elapsed + ACTION_FADE)
   if (npc.elapsed >= npc.duration) {
     if (listener) rest(npc)
@@ -163,7 +180,10 @@ export function stepNpc(
     const braking = waypoint.via ? 0.35 : playerSpeed(npc) / NPC_PACE.acceleration + 0.04
     if (distance <= braking) {
       npc.target = (npc.target + 1) % (plan.route?.length ?? 1)
-      if (!waypoint.via) rest(npc)
+      if (waypoint.cargo) {
+        npc.action = 'load'
+        enter(npc, 'act', ACTION_SECONDS.load)
+      } else if (!waypoint.via) rest(npc)
     } else if (npc.phase === 'turn') {
       const heading = Math.atan2(-dx, -dz)
       const aligned = Math.abs(angleBetween(npc.heading, heading)) < TURN.aligned
@@ -187,6 +207,8 @@ export function stepNpc(
   npc.stepping += (Math.min(1, effort) - npc.stepping) * damping(12, delta)
   // Parado, a passada recomeça do ponto em que os dois pés estão juntos.
   npc.stride = npc.stepping < 0.02 ? Math.PI / 2 : (npc.stride + CADENCE * delta) % (2 * Math.PI)
+
+  npc.grip += ((npc.carrying ? 1 : 0) - npc.grip) * damping(5, delta)
 
   // De tempos em tempos olha para um lado; andando, olha mais para a frente.
   const moment = Math.floor(npc.time / 2.7)

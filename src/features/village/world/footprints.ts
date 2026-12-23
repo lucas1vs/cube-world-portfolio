@@ -67,20 +67,21 @@ export const FOOTPRINTS: Record<BuildingId, BuildingFootprint> = {
   gym: {
     grid: [74, 56],
     structure: [
-      { area: [15, 5, 44, 33], from: 0, to: 24 },
-      { area: [15, 8, 44, 31], from: 24, to: 33 },
-      // Anilhas grandes, pequenas e pontas da barra.
-      ...[9, 59].flatMap((x) => [
-        { area: [x, 1, 6, 43] as const, from: 0, to: 26 },
-        { area: [x, 7, 6, 31] as const, from: 26, to: 37 },
-      ]),
-      ...[4, 65].map((x) => ({ area: [x, 7, 5, 31] as const, from: 0, to: 30 })),
-      ...[1, 70].map((x) => ({ area: [x, 17, 3, 11] as const, from: 0, to: 20 })),
-      // Kettlebell.
-      { area: [55, 42, 10, 10], from: 0, to: 16 },
+      // Paredes e pilares em volta do salão, com o vão da entrada livre.
+      { area: [5, 8, 64, 3], from: 0, to: 27 },
+      { area: [5, 8, 3, 28], from: 0, to: 27 },
+      { area: [66, 8, 3, 28], from: 0, to: 24 },
+      { area: [5, 33, 25, 3], from: 0, to: 27 },
+      { area: [44, 33, 25, 3], from: 0, to: 24 },
+      ...[26, 44].map((x) => ({ area: [x, 32, 4, 5] as const, from: 0, to: 20 })),
+      // Vigas sobre a entrada, telhado começado e bloco suspenso.
+      { area: [4, 33, 47, 3], from: 16, to: 27 },
+      { area: [3, 8, 45, 28], from: 24, to: 42 },
+      { area: [42, 37, 9, 3], from: 16, to: 30 },
+      // Andaime, com a escada encostada.
+      { area: [47, 37, 22, 7], from: 0, to: 31 },
     ],
-    // Supino com barra, banco e pilha de anilhas.
-    fittings: [[8, 42, 19, 7], [15, 45, 5, 5], [46, 39, 8, 8]],
-    floors: [{ area: [5, 38, 60, 17], height: 2 }],
+    fittings: [],
+    floors: [{ area: [5, 8, 64, 28], height: 2 }],
   },
 }
