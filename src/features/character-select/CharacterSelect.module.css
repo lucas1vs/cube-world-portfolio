@@ -305,3 +305,57 @@
     height: 2.5rem;
   }
 }
+
+/* Em celulares baixos, tudo aperta um pouco para o botão de entrar não ficar escondido sob a rolagem. */
+@media (max-width: 47.99rem) and (max-height: 44rem) {
+  .screen {
+    grid-template-rows: minmax(8rem, 1fr) minmax(0, auto);
+    gap: 0.5rem;
+    padding: 0.25rem 0.75rem 0.75rem;
+  }
+
+  .panel {
+    padding: 0.375rem 0.625rem 0;
+  }
+
+  .title,
+  .group,
+  .group legend,
+  .nickname label {
+    margin-bottom: 0.1875rem;
+  }
+
+  .title {
+    font-size: 1.25rem;
+  }
+
+  .group legend,
+  .nickname label {
+    font-size: 0.875rem;
+  }
+
+  .option img {
+    height: 2.25rem;
+  }
+
+  .nickname input {
+    height: 2.5rem;
+  }
+
+  .help {
+    margin: 0.125rem 0 0.25rem;
+    font-size: 0.8125rem;
+  }
+
+  /* Com letras maiores ou o teclado aberto, a placa rola e os botões continuam à vista. */
+  .actions {
+    position: sticky;
+    bottom: 0;
+    padding: 0.25rem 0 0.75rem;
+    background: var(--wood);
+  }
+
+  .actions button {
+    min-height: 2.75rem;
+  }
+}

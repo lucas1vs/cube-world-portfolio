@@ -13,7 +13,7 @@
   margin: 0 0 1rem;
 }
 
-@media (max-width: 48rem) {
+@media (max-width: 60rem) {
   .section {
     grid-template-columns: minmax(0, 1fr);
   }

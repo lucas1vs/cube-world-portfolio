@@ -16,9 +16,10 @@ export class VillageClock {
   /** Avanço no quadro atual. Zero em pausa. */
   delta = 0
 
-  advance(mode: SceneMode, frameDelta: number) {
+  /** Com `calm`, vento, água e bandeiras ficam parados, e os moradores seguem a rotina. */
+  advance(mode: SceneMode, frameDelta: number, calm = false) {
     this.delta = isVillageAwake(mode) ? Math.min(frameDelta, MAX_DELTA) : 0
-    this.time.value += this.delta
+    if (!calm) this.time.value += this.delta
   }
 }
 

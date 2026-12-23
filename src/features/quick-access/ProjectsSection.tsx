@@ -1,5 +1,5 @@
 import { Fragment } from 'react'
-import { projects, type Project } from '../../content/projects.ts'
+import { PROJECT_STATUS, projects, type Project } from '../../content/projects.ts'
 import { ExternalLink } from '../../shared/ExternalLink.tsx'
 import styles from './ProjectsSection.module.css'
 
@@ -16,18 +16,12 @@ export function ProjectsSection() {
   )
 }
 
-const STATUS: Record<Project['kind'], string> = {
-  active: 'Em desenvolvimento',
-  finished: 'Concluído',
-  construction: 'Em construção',
-}
-
 function ProjectCard({ project }: { project: Project }) {
   return (
     <article className={styles.card} data-project={project.id}>
       <header>
         <h3>{project.name}</h3>
-        <p className={styles.status}>{STATUS[project.kind]}</p>
+        <p className={styles.status}>{PROJECT_STATUS[project.kind]}</p>
       </header>
       <p>{project.description}</p>
       {project.kind !== 'construction' && <ProjectDetails project={project} />}

@@ -42,8 +42,9 @@ export function DialogueBox({ speaker, portrait, line, onChoose, onAdvance, onCl
       else if (event.code === 'KeyE') {
         if (!event.repeat) (options[focused] ?? main.current)?.click()
       } else if (event.code === 'ArrowDown' || event.code === 'ArrowUp') {
+        // Em telas baixas a lista rola, e o foco leva a opção para dentro da vista.
         const step = event.code === 'ArrowDown' ? 1 : -1
-        options[(focused + step + options.length) % options.length]?.focus({ preventScroll: true })
+        options[(focused + step + options.length) % options.length]?.focus()
       } else return
       event.preventDefault()
     }

@@ -15,7 +15,7 @@
   align-items: center;
 }
 
-.primary {
+.link {
   padding: 0.75rem 1.25rem;
   font-weight: 700;
   color: var(--ink);
@@ -24,12 +24,6 @@
   box-shadow: 0 5px 0 var(--gold-dark);
 }
 
-.primary:hover {
+.link:hover {
   background: #ffd05c;
-}
-
-.secondary {
-  font-weight: 600;
-  color: inherit;
-  text-underline-offset: 0.25em;
 }

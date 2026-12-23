@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import { Matrix4, PerspectiveCamera, Quaternion, Vector3 } from 'three'
+import { prefersReducedMotion } from '../../../shared/prefersReducedMotion.ts'
 import type { StageArea } from '../../character-select/stageArea.ts'
 import { damping } from '../../player/math.ts'
 import { framePreview } from '../world/camera.ts'
@@ -24,8 +25,7 @@ export function CustomizationCamera({ stage }: { stage: StageArea | null }) {
     lookAt.set(...frame.lookAt)
     rotation.setFromRotationMatrix(matrix.lookAt(position, lookAt, UP))
 
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const eased = reduced ? 1 : damping(APPROACH, Math.min(delta, MAX_DELTA))
+    const eased = prefersReducedMotion() ? 1 : damping(APPROACH, Math.min(delta, MAX_DELTA))
     const { offsetX = 0, offsetY = 0 } = camera.view ?? {}
     camera.position.lerp(position, eased)
     camera.quaternion.slerp(rotation, eased)

@@ -57,16 +57,15 @@ export function clearingReach(x: number, z: number): number {
 /** A vila sobe de leve da entrada até o banco, que fica no ponto mais alto. */
 const villageSlope = (z: number) => smoothstep(10, -22, z) * 1.6
 
-function naturalHeight(x: number, z: number) {
-  const road = distanceToRoad(x, z)
+function naturalHeight(x: number, z: number, road: number) {
   const mounds = (patches(x + 40, z, 9) - 0.42) * 2.4 * smoothstep(3, 9, distanceToWalkway(x, z, road))
   const hills = smoothstep(0.95, 2.1, clearingReach(x, z)) * smoothstep(4, 24, road)
   return villageSlope(z) + mounds + hills * HILL_HEIGHT * (0.55 + patches(x, z, 17) * 0.9)
 }
 
 /** Altura do chão em qualquer ponto da vila, em degraus de `GROUND_BLOCK`. */
-export function groundHeight(x: number, z: number): number {
-  let height = naturalHeight(x, z)
+export function groundHeight(x: number, z: number, road = distanceToRoad(x, z)): number {
+  let height = naturalHeight(x, z, road)
   for (const { at, halfSize } of BUILDINGS) {
     const outside = Math.max(Math.abs(x - at[0]) - halfSize[0], Math.abs(z - at[1]) - halfSize[1])
     height = lerp(villageSlope(at[1]), height, smoothstep(0, 4, outside))
@@ -75,9 +74,9 @@ export function groundHeight(x: number, z: number): number {
 }
 
 /** Cor do bloco de cima: caminho, faixa de grama gasta ou gramado. */
-export function groundColor(x: number, z: number): number {
+export function groundColor(x: number, z: number, road = distanceToRoad(x, z)): number {
   const grain = hash(Math.floor(x / GROUND_BLOCK), Math.floor(z / GROUND_BLOCK))
-  const edge = distanceToWalkway(x, z) + (patches(x, z, 1.6) - 0.5) * 1.1
+  const edge = distanceToWalkway(x, z, road) + (patches(x, z, 1.6) - 0.5) * 1.1
 
   if (edge < 0) {
     const fromPlaza = Math.hypot(x - PLAZA.at[0], z - PLAZA.at[1]) - PLAZA.radius
@@ -86,7 +85,8 @@ export function groundColor(x: number, z: number): number {
   }
   // Terra pisada no canteiro da obra, que se desfaz em grama perto da cerca.
   const [yardX, yardZ] = [Math.abs(x - SITE_YARD.at[0]) - SITE_YARD.halfSize[0], Math.abs(z - SITE_YARD.at[1]) - SITE_YARD.halfSize[1]]
-  const yard = Math.max(yardX, yardZ) + patches(x, z, 1.3) * 1.2
+  const outside = Math.max(yardX, yardZ)
+  const yard = outside < 0.4 ? outside + patches(x, z, 1.3) * 1.2 : outside
   if (yard < 0) return pick(palette.dirt, patches(x, z, 2) * 0.7 + grain * 0.3)
   if (yard < 0.4) return pick(palette.wornGrass, grain)
   if (edge < 0.7) return pick(palette.wornGrass, grain)

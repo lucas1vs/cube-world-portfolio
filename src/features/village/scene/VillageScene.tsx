@@ -1,5 +1,6 @@
 import { useFrame } from '@react-three/fiber'
 import { useCallback, useRef, useState } from 'react'
+import { prefersReducedMotion } from '../../../shared/prefersReducedMotion.ts'
 import type { NpcId } from '../../npcs/models.ts'
 import type { StageArea } from '../../character-select/stageArea.ts'
 import { Player } from '../../player/Player.tsx'
@@ -41,10 +42,11 @@ interface VillageSceneProps {
 }
 
 export function VillageScene({ exploration, visitor, onNearbyChange }: VillageSceneProps) {
+  const [calm] = useState(prefersReducedMotion)
   const [population] = useState(() => populate(RESIDENTS, villageWorld))
   // Roda antes de tudo: no resto do quadro, todos leem o mesmo tempo.
   useFrame(({ invalidate }, delta) => {
-    villageClock.advance(exploration.mode, delta)
+    villageClock.advance(exploration.mode, delta, calm)
     if (isVillageAwake(exploration.mode)) invalidate()
   }, -3)
 

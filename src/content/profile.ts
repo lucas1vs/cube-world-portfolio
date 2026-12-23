@@ -2,10 +2,17 @@ export const profile = {
   name: 'Lucas Domingos',
   role: 'desenvolvedor backend C# e .NET',
   about: [
-    'Sou Lucas Domingos, desenvolvedor backend formado em Análise e Desenvolvimento de Sistemas pela UDF.',
-    'Tenho foco no ecossistema C#/.NET e interesse em arquitetura de software, APIs REST, bancos de dados, segurança e desenvolvimento de soluções orientadas a regras de negócio.',
-    'Busco evoluir constantemente por meio de estudos e projetos práticos, desenvolvendo sistemas organizados, seguros e de fácil manutenção.',
+    'Sou Lucas Domingos, desenvolvedor backend formado em Análise e Desenvolvimento de Sistemas pela UDF. Meu foco é o ecossistema C#/.NET.',
+    'Gosto de pegar um problema real, entender as regras por trás dele e transformá-las em software: APIs e sistemas em que a regra de negócio tem um lugar claro no código. Minha experiência prática vem de projetos próprios, como os que formam esta vila.',
+    'Me interesso por arquitetura de software, APIs REST, bancos de dados e segurança. Procuro escrever código organizado, que continue fácil de entender e de manter quando o sistema cresce.',
+    'Uso ferramentas de inteligência artificial para acelerar o desenvolvimento, sem abrir mão de compreender cada decisão técnica.',
   ],
+  education: {
+    course: 'Análise e Desenvolvimento de Sistemas',
+    school: 'UDF',
+    status: 'Formação concluída',
+    text: 'A base sobre a qual desenvolvo os projetos desta vila.',
+  },
   github: 'https://github.com/lucas1vs',
   linkedin: 'https://www.linkedin.com/in/lucasdomingosdev/',
 } as const

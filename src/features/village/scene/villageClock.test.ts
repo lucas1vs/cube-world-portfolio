@@ -19,6 +19,12 @@ test('anda na escolha do aventureiro, na exploração e nas conversas', () => {
   expect([clock.delta, clock.time.value]).toEqual([0.016, 0.048])
 })
 
+test('com movimento reduzido, vento, água e bandeiras param, mas a rotina dos moradores segue', () => {
+  const clock = new VillageClock()
+  clock.advance('exploring', 0.016, true)
+  expect([clock.delta, clock.time.value]).toEqual([0.016, 0])
+})
+
 test('ao retomar, o tempo da pausa não vira um salto', () => {
   const clock = new VillageClock()
   clock.advance('exploring', 0.016)

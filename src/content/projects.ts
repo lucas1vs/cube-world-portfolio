@@ -1,5 +1,7 @@
+export type ProjectId = 'clinicagent' | 'pfm' | 'fitness'
+
 interface BaseProject {
-  id: string
+  id: ProjectId
   name: string
   /** Construção que vai representar o projeto na vila. */
   building: string
@@ -31,6 +33,12 @@ export interface UpcomingProject extends BaseProject {
 
 export type Project = ActiveProject | FinishedProject | UpcomingProject
 
+export const PROJECT_STATUS: Record<Project['kind'], string> = {
+  active: 'Em desenvolvimento',
+  finished: 'Concluído',
+  construction: 'Em construção',
+}
+
 export const projects: readonly Project[] = [
   {
     kind: 'finished',
@@ -43,7 +51,7 @@ export const projects: readonly Project[] = [
       'Marcação, confirmação, remarcação e cancelamento de consultas',
       'Assistente conversacional com IA local, em ambiente de demonstração, com histórico salvo e passagem para a equipe',
       'Integração com o Google Agenda de cada profissional',
-      'Cadastro de pacientes com confirmação de e\u2011mail e responsáveis autorizados por dependentes menores',
+      'Cadastro de pacientes com confirmação de e-mail e responsáveis autorizados por dependentes menores',
       'Login da equipe, com permissões de administrador e recepcionista',
     ],
     decisions: [
@@ -83,7 +91,7 @@ export const projects: readonly Project[] = [
     id: 'fitness',
     name: 'Fitness',
     building: 'Academia em obras',
-    description: 
+    description:
       'Projeto ainda em construção. A obra que aparece na vila representa a futura academia, que será apresentada quando estiver pronta.',
   },
 ]
