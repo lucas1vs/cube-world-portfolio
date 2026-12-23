@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <title>Portal da vila</title>
+  <path fill="#7cc8f2" d="M0 0h16v16h-16z"/>
+  <path fill="#74c743" d="M0 9h16v7h-16z"/>
+  <path fill="#d9a860" d="M6 9h4v3h-4z"/>
+  <path fill="#cd9850" d="M5 12h6v4h-6z"/>
+  <path fill="#f3ead0" d="M6 6h4v3h-4z"/>
+  <path fill="#f7c143" d="M7 5h2v1h-2z"/>
+  <path fill="#7f4f27" d="M1 4h3v10h-3z"/>
+  <path fill="#7f4f27" d="M12 4h3v10h-3z"/>
+  <path fill="#858b93" d="M1 13h3v1h-3z"/>
+  <path fill="#858b93" d="M12 13h3v1h-3z"/>
+  <path fill="#5a361b" d="M3 4h1v9h-1z"/>
+  <path fill="#5a361b" d="M14 4h1v9h-1z"/>
+  <path fill="#5a361b" d="M1 3h14v2h-14z"/>
+  <path fill="#f7c143" d="M5 3h6v1h-6z"/>
+  <path fill="#d1553b" d="M0 1h16v2h-16z"/>
+  <path fill="#e8775a" d="M1 0h14v1h-14z"/>
+</svg>

@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
+import { prefersReducedMotion } from '../../shared/prefersReducedMotion.ts'
 
 const LETTERS_PER_TICK = 2
 const TICK_MS = 22
-
-const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Revela o texto aos poucos. Devolve quantas letras já apareceram e como mostrar o resto de uma vez. */
 export function useTypewriter(id: string, text: string) {

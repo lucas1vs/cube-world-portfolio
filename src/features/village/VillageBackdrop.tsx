@@ -2,11 +2,11 @@ import { Component, lazy, Suspense, type ReactNode, type Ref } from 'react'
 import type { NpcId } from '../npcs/models.ts'
 import type { Exploration } from '../player/useExploration.ts'
 import type { Visitor } from './scene/VillageScene.tsx'
+import { supportsWebGL } from './supportsWebGL.ts'
 import villageEntrance from './village-entrance.svg'
 import styles from './VillageBackdrop.module.css'
 
 const VillageCanvas = lazy(() => import('./scene/VillageCanvas.tsx'))
-const supportsWebGL = 'WebGL2RenderingContext' in window
 
 interface VillageBackdropProps {
   /** Elemento que captura o mouse durante a exploração. */
@@ -17,6 +17,8 @@ interface VillageBackdropProps {
   /** Se a cena 3D está na tela. Enquanto não está, quem aparece é a ilustração. */
   sceneVisible: boolean
   onSceneVisibleChange: (visible: boolean) => void
+  /** A cena não abriu e não vai abrir: fica a ilustração. */
+  onSceneFail: () => void
 }
 
 /** Vila em 3D. A ilustração aparece enquanto ela carrega e continua no lugar se o 3D não funcionar. */
@@ -27,6 +29,7 @@ export function VillageBackdrop({
   onNearbyChange,
   sceneVisible,
   onSceneVisibleChange,
+  onSceneFail,
 }: VillageBackdropProps) {
   return (
     <div
@@ -38,7 +41,7 @@ export function VillageBackdrop({
     >
       <img className={styles.illustration} src={villageEntrance} width={1600} height={900} alt="" />
       {supportsWebGL && (
-        <SceneBoundary onFail={() => onSceneVisibleChange(false)}>
+        <SceneBoundary onFail={onSceneFail}>
           <Suspense fallback={null}>
             <div className={styles.canvas} data-ready={sceneVisible}>
               <VillageCanvas

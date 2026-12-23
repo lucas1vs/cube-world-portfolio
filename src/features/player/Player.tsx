@@ -1,6 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef, useState } from 'react'
 import type { Material } from 'three'
+import { prefersReducedMotion } from '../../shared/prefersReducedMotion.ts'
 import type { Vec3 } from '../village/voxel/quads.ts'
 import { Adventurer } from './Adventurer.tsx'
 import { adventurerHeight } from './adventurers.ts'
@@ -31,8 +32,6 @@ const MAX_CAMERA_DELTA = 0.1
 /** Pulinho de quem acabou de ser escolhido. */
 const HOP = { seconds: 0.32, height: 0.3 } as const
 const FACING_TOLERANCE = 0.01
-
-const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Coordena entrada, movimento e câmera em um único ponto do quadro, sem estado do React. */
 export function Player({ exploration, world, spawn, look, previewHeading, material, fov, onMove }: PlayerProps) {
@@ -104,7 +103,7 @@ export function Player({ exploration, world, spawn, look, previewHeading, materi
   }, -1)
 
   return (
-    <Adventurer id={look.adventurer} player={player} material={material} breathing={customizing}>
+    <Adventurer id={look.adventurer} player={player} material={material} breathing={customizing && !prefersReducedMotion()}>
       {mode !== 'presenting' && <NameTag name={look.nickname} height={adventurerHeight(look.adventurer)} />}
     </Adventurer>
   )

@@ -11,6 +11,7 @@ import { ControlsPanel } from '../player/ControlsPanel.tsx'
 import { TouchControls } from '../player/TouchControls.tsx'
 import { canExplore, useExploration, type ControlScheme } from '../player/useExploration.ts'
 import { INITIAL_LOOK, normalizeNickname } from '../player/visitorLook.ts'
+import { supportsWebGL } from './supportsWebGL.ts'
 import { VillageBackdrop } from './VillageBackdrop.tsx'
 import styles from './VillageEntrance.module.css'
 
@@ -18,9 +19,11 @@ const noteId = 'entrada-orientacao'
 
 export function VillageEntrance() {
   const [sceneVisible, setSceneVisible] = useState(false)
+  const [sceneFailed, setSceneFailed] = useState(!supportsWebGL)
   const [hasControls] = useState(canExplore)
   const section = useRef<HTMLElement>(null)
   const backdrop = useRef<HTMLDivElement>(null)
+  const enterButton = useRef<HTMLButtonElement>(null)
   const { mode, controls, input, captureFailed, capturing, customize, enter, explore, captureMouse, release, leave } =
     useExploration(backdrop)
   const [look, setLook] = useState(INITIAL_LOOK)
@@ -52,6 +55,19 @@ export function VillageEntrance() {
     [interrupt, leave],
   )
 
+  const failScene = useCallback(() => {
+    setSceneFailed(true)
+    updateScene(false)
+  }, [updateScene])
+
+  // De volta à entrada, os botões da tela anterior já não existem: o foco segue para o que leva à vila de novo.
+  const wasInside = useRef(false)
+  useEffect(() => {
+    if (presenting && wasInside.current && document.activeElement === document.body)
+      enterButton.current?.focus({ preventScroll: true })
+    wasInside.current = !presenting
+  }, [presenting])
+
   const exploring = mode === 'exploring'
   // A área ocupa a tela inteira durante a exploração e as conversas, então a página volta ao topo dela.
   // Em telas baixas, a placa de pausa pode ter rolado a página até o botão Explorar.
@@ -68,6 +84,7 @@ export function VillageEntrance() {
         onNearbyChange={setNearby}
         sceneVisible={sceneVisible}
         onSceneVisibleChange={updateScene}
+        onSceneFail={failScene}
       />
       {presenting ? (
         <div className={styles.sign}>
@@ -82,6 +99,7 @@ export function VillageEntrance() {
             apresenta o ClinicAgent. No banco, o banqueiro abre as contas do PFM.
           </p>
           <button
+            ref={enterButton}
             type="button"
             className={styles.enter}
             aria-disabled={!ready}
@@ -98,7 +116,7 @@ export function VillageEntrance() {
             Entrar na vila
           </button>
           <p id={noteId} className={styles.note}>
-            {entranceNote(sceneVisible, hasControls, controls)}
+            {entranceNote({ sceneVisible, sceneFailed, hasControls, controls })}
           </p>
         </div>
       ) : (
@@ -155,8 +173,16 @@ export function VillageEntrance() {
   )
 }
 
-function entranceNote(sceneVisible: boolean, hasControls: boolean, controls: ControlScheme) {
+interface EntranceState {
+  sceneVisible: boolean
+  sceneFailed: boolean
+  hasControls: boolean
+  controls: ControlScheme
+}
+
+function entranceNote({ sceneVisible, sceneFailed, hasControls, controls }: EntranceState) {
   if (!hasControls) return 'Para caminhar pela vila, use uma tela de toque ou um computador com teclado e mouse.'
+  if (sceneFailed) return 'A vila em 3D não abriu neste navegador. Os projetos, o perfil e o contato estão logo abaixo.'
   if (!sceneVisible) return 'A caminhada fica disponível quando a vila em 3D aparece.'
   if (controls === 'touch') return 'Caminhe pela vila com os controles na tela.'
   return 'Caminhe pela vila com o teclado e o mouse.'

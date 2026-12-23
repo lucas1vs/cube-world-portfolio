@@ -259,13 +259,19 @@
   }
 
   .list {
-    display: flex;
-    flex-wrap: wrap;
+    grid-auto-columns: minmax(0, 3rem);
+    grid-auto-flow: column;
     gap: 0.125rem;
   }
 
   .list button {
+    min-height: 2.75rem;
     padding: 0.0625rem;
+  }
+
+  .number {
+    flex: 1;
+    height: 2.25rem;
   }
 
   .name {

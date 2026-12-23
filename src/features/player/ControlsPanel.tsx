@@ -51,7 +51,7 @@ const DesktopHelp = () => (
     <dt>
       <kbd>E</kbd>
     </dt>
-    <dd>Conversar com a enfermeira, na clínica</dd>
+    <dd>Conversar com quem estiver por perto</dd>
     <dt>
       <kbd>Esc</kbd>
     </dt>
@@ -78,7 +78,7 @@ const TouchHelp = () => (
 )
 
 function note(controls: ControlScheme, captureFailed: boolean) {
-  if (controls === 'touch') return 'Perto da enfermeira ou do banqueiro, aparece o botão para conversar.'
+  if (controls === 'touch') return 'Perto da enfermeira, do banqueiro ou do mestre de obras, aparece o botão para conversar.'
   if (captureFailed) return 'O navegador ainda não liberou o mouse. Espere um instante e clique em Explorar de novo.'
   return 'O mouse fica preso à vila enquanto você explora.'
 }

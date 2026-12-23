@@ -114,6 +114,22 @@ test('se a cena falhar, a ilustração continua e a mensagem não promete 3D', a
   expect(controls()).toBeNull()
 })
 
+test('avisa que o 3D não abriu, em vez de deixar o visitante esperando', async () => {
+  const note = () => screen.queryByText(/não abriu neste navegador/)
+  vi.stubGlobal('WebGL2RenderingContext', class {})
+  const { unmount } = await renderEntrance()
+  expect(note()).toBeNull()
+  // Perder a GPU por um instante não é falhar: ela ainda pode voltar.
+  act(() => scene.setVisible?.(false))
+  expect(note()).toBeNull()
+  unmount()
+
+  vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  scene.fails = true
+  await renderEntrance()
+  expect(note()).not.toBeNull()
+})
+
 test('se a GPU perder a cena, volta para a ilustração até ela ser recuperada', async () => {
   vi.stubGlobal('WebGL2RenderingContext', class {})
   await renderEntrance()
@@ -254,7 +270,8 @@ describe('exploração', () => {
     act(() => setPointer(null))
     fireEvent.click(screen.getByRole('button', { name: 'Voltar à entrada' }))
     expect(controls()).toBeNull()
-    expect(enterButton()).toBeTruthy()
+    // O botão clicado sumiu: quem usa teclado continua do botão que leva de volta à vila.
+    expect(document.activeElement).toBe(enterButton())
   })
 
   test('solta o mouse quando a janela perde o foco', async () => {
