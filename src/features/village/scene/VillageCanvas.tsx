@@ -24,7 +24,7 @@ export default function VillageCanvas({ exploration, visitor, onNearbyChange, on
       dpr={[1, 1.75]}
       // Na apresentação e na pausa nada se move. Na escolha, explorando ou conversando, a cena pede cada quadro.
       frameloop="demand"
-      // O mouse e o toque continuam agindo na página. A exploração usa o ponteiro capturado.
+      // O mouse e o toque continuam agindo na página. Quem recebe os gestos da exploração são os controles sobre a cena.
       style={{ pointerEvents: 'none' }}
       camera={{ fov: CAMERA.fov, near: CAMERA.near, far: CAMERA.far }}
     >

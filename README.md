@@ -56,7 +56,8 @@ Não há `robots.txt` nem `sitemap.xml`: buscadores só leem o `robots.txt` na r
 
 ## Dispositivos e desempenho
 
-- **Computador:** WASD ou setas para caminhar, mouse para olhar, rolagem para aproximar, E para conversar, L para abrir o livro e Esc para pausar.
+- **Computador:** WASD ou setas para caminhar, arrastar com o mouse para olhar, rolagem para aproximar, E para conversar, L para abrir o livro e Esc para pausar. O cursor fica sempre visível, e conversar, abrir o livro e pausar também têm botão.
+- **Tela cheia:** no computador, começa em Entrar na vila e termina com F11. Um toque no Esc só pausa, mas os navegadores sempre permitem sair segurando essa tecla. Nas versões sem `keyboardLock` nem Keyboard Lock (Firefox antes da 151 e Safari antes da 26.4), um único Esc já sai.
 - **Celular e tablet:** analógico à esquerda, arraste para olhar, pinça para aproximar e botões para conversar, abrir o livro e pausar. Em aparelhos com mouse e toque, vale o que foi usado por último.
 - **Sem 3D:** se o navegador não abrir a cena, uma ilustração fica no lugar e o resto da página funciona normalmente.
 - **Movimento reduzido:** com essa preferência ligada no sistema, vento, água, bandeiras e transições param. Os moradores continuam andando.
@@ -73,7 +74,6 @@ Não há `robots.txt` nem `sitemap.xml`: buscadores só leem o `robots.txt` na r
 | `features/npcs/` | Moradores: modelos, comportamento e poses |
 | `features/guided-tour/` | Visitas guiadas, que usam `dialogue/` e `book/` |
 | `features/character-select/` | Escolha do aventureiro e do apelido |
-| `features/interaction/` | Aviso das teclas disponíveis |
 | `features/quick-access/` | Menu, projetos, sobre, trajetória, competências e contato |
 | `shared/` | O que mais de uma funcionalidade usa |
 

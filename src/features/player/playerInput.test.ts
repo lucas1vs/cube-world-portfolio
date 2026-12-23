@@ -18,9 +18,6 @@ const key = (type: 'keydown' | 'keyup', code: string, init: KeyboardEventInit = 
   window.dispatchEvent(event)
   return event
 }
-const moveMouse = (movementX: number, movementY: number) =>
-  window.dispatchEvent(Object.assign(new Event('mousemove'), { movementX, movementY }))
-
 test('combina teclas, anula as opostas e para quando são soltas', () => {
   key('keydown', 'KeyW')
   key('keydown', 'KeyD')
@@ -52,10 +49,9 @@ test('atalhos do navegador soltam as teclas em vez de mover', () => {
   expect(input.intent).toEqual({ forward: 0, right: 0 })
 })
 
-test('acumula o mouse e a rolagem até a próxima leitura e descarta saltos impossíveis', () => {
-  moveMouse(10, -4)
-  moveMouse(5, 1)
-  moveMouse(5000, 0)
+test('acumula o arraste e a rolagem até a próxima leitura', () => {
+  input.turn(10, -4)
+  input.turn(5, 1)
   const wheel = new WheelEvent('wheel', { deltaY: 120, cancelable: true })
   window.dispatchEvent(wheel)
 
@@ -66,14 +62,14 @@ test('acumula o mouse e a rolagem até a próxima leitura e descarta saltos impo
 
 test('ao encerrar, solta as teclas e não ouve mais nada', () => {
   key('keydown', 'KeyW')
-  moveMouse(10, 0)
+  input.turn(10, 0)
   stop()
   expect(input.intent).toEqual({ forward: 0, right: 0 })
 
   key('keydown', 'KeyW')
-  moveMouse(10, 0)
+  window.dispatchEvent(new WheelEvent('wheel', { deltaY: 40 }))
   expect(input.intent).toEqual({ forward: 0, right: 0 })
-  expect(input.takeLook().x).toBe(0)
+  expect(input.takeLook()).toEqual({ x: 0, y: 0, scroll: 0 })
 })
 
 test('o analógico entra na mesma intenção das teclas e se solta com elas ao encerrar', () => {
@@ -85,12 +81,7 @@ test('o analógico entra na mesma intenção das teclas e se solta com elas ao e
   expect(input.intent).toEqual({ forward: 0, right: 0 })
 })
 
-test('sem o mouse capturado, o movimento dele não gira a câmera, mas as teclas e a rolagem valem', () => {
-  stop()
-  stop = input.listen({ mouse: false })
-  moveMouse(10, 5)
-  window.dispatchEvent(new WheelEvent('wheel', { deltaY: 40, cancelable: true }))
-  key('keydown', 'KeyW')
-  expect(input.takeLook()).toEqual({ x: 0, y: 0, scroll: 40 })
-  expect(input.intent.forward).toBe(1)
+test('mover o mouse sem arrastar não gira a câmera', () => {
+  window.dispatchEvent(Object.assign(new Event('mousemove'), { movementX: 10, movementY: 5 }))
+  expect(input.takeLook()).toEqual({ x: 0, y: 0, scroll: 0 })
 })

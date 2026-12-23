@@ -5,13 +5,14 @@ import type { ControlScheme } from './useExploration.ts'
 
 interface ControlsPanelProps {
   controls: ControlScheme
-  captureFailed: boolean
+  /** Se a página está em tela cheia, para a placa dizer como sair. */
+  fullscreen: boolean
   onExplore: () => void
   onLeave: () => void
 }
 
 /** Placa mostrada antes de explorar e a cada pausa: ensina os controles e pede o gesto que começa a exploração. */
-export function ControlsPanel({ controls, captureFailed, onExplore, onLeave }: ControlsPanelProps) {
+export function ControlsPanel({ controls, fullscreen, onExplore, onLeave }: ControlsPanelProps) {
   const explore = useRef<HTMLButtonElement>(null)
   useEffect(() => explore.current?.focus({ preventScroll: true }), [])
 
@@ -29,8 +30,11 @@ export function ControlsPanel({ controls, captureFailed, onExplore, onLeave }: C
           Voltar à entrada
         </button>
       </div>
-      <p className={styles.note} role="status">
-        {note(controls, captureFailed)}
+      <p className={styles.note}>
+        {controls === 'touch'
+          ? 'Perto da enfermeira, do banqueiro ou do mestre de obras, aparece o botão para conversar.'
+          : 'O cursor continua livre: os avisos e o menu também funcionam com um clique.'}
+        {fullscreen && ' Para sair da tela cheia, aperte F11 ou segure Esc.'}
       </p>
     </div>
   )
@@ -44,8 +48,8 @@ const DesktopHelp = () => (
       ))}
     </dt>
     <dd>Caminhar</dd>
-    <dt>Mouse</dt>
-    <dd>Olhar ao redor</dd>
+    <dt>Arrastar</dt>
+    <dd>Olhar ao redor com o mouse</dd>
     <dt>Rolagem</dt>
     <dd>Aproximar ou afastar</dd>
     <dt>
@@ -55,7 +59,7 @@ const DesktopHelp = () => (
     <dt>
       <kbd>Esc</kbd>
     </dt>
-    <dd>Pausar e soltar o mouse</dd>
+    <dd>Pausar</dd>
   </>
 )
 
@@ -76,9 +80,3 @@ const TouchHelp = () => (
     <dd>Pausar</dd>
   </>
 )
-
-function note(controls: ControlScheme, captureFailed: boolean) {
-  if (controls === 'touch') return 'Perto da enfermeira, do banqueiro ou do mestre de obras, aparece o botão para conversar.'
-  if (captureFailed) return 'O navegador ainda não liberou o mouse. Espere um instante e clique em Explorar de novo.'
-  return 'O mouse fica preso à vila enquanto você explora.'
-}

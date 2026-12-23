@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode, type TouchEvent } from 'react'
+import { useRef, useState, type PointerEvent, type ReactNode, type TouchEvent } from 'react'
 import { PauseIcon } from './PauseIcon.tsx'
 import type { PlayerInput } from './playerInput.ts'
 import styles from './TouchControls.module.css'
@@ -24,23 +24,12 @@ interface TouchControlsProps {
 
 /** Controles sobre a vila para quem explora com os dedos. Só escrevem em `input`, sem renderizar a cada movimento. */
 export function TouchControls({ input, actions, onPause, onMouse }: TouchControlsProps) {
-  const root = useRef<HTMLDivElement>(null)
   const [camera] = useState(() => new CameraGesture(input))
-
-  // Tocar no menu ou no resto da página pausa: a vila não segue andando fora da vista.
-  useEffect(() => {
-    const press = ({ target }: Event) => {
-      const village = root.current?.parentElement
-      if (target instanceof Node && village && !village.contains(target)) onPause()
-    }
-    document.addEventListener('pointerdown', press)
-    return () => document.removeEventListener('pointerdown', press)
-  }, [onPause])
 
   const releaseFinger = ({ pointerId }: PointerEvent) => camera.release(pointerId)
 
   return (
-    <div ref={root} className={styles.controls} onContextMenu={(event) => event.preventDefault()}>
+    <div className={styles.controls} onContextMenu={(event) => event.preventDefault()}>
       <div
         className={styles.view}
         data-testid="area-da-camera"

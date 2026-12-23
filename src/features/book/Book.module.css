@@ -121,6 +121,8 @@
   min-height: 0;
   padding: 0 2.25rem;
   overflow-y: auto;
+  /* No fim do capítulo, a rolagem não passa para a página atrás do livro. */
+  overscroll-behavior: contain;
   scrollbar-color: var(--wood) transparent;
   scrollbar-width: thin;
 }

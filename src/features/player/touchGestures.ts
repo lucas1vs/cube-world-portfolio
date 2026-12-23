@@ -8,8 +8,8 @@ export const STICK = {
   deadZone: 0.15,
 } as const
 
-/** Um dedo percorre bem menos tela do que um mouse percorre mesa. */
-const TOUCH_LOOK = 2.5
+/** Quanto a câmera gira por pixel arrastado. Um dedo percorre bem menos tela do que o mouse. */
+export const DRAG_LOOK = { touch: 2.5, mouse: 1.6 } as const
 /** Abaixo disso, um pixel a mais entre os dedos viraria um salto do zoom. */
 const MIN_PINCH = 24
 
@@ -26,13 +26,15 @@ interface Finger {
   y: number
 }
 
-/** Dedos sobre a vila: um gira a câmera, dois aproximam ou afastam. */
+/** Arraste sobre a vila: o mouse ou um dedo gira a câmera, e dois dedos aproximam ou afastam. */
 export class CameraGesture {
   private readonly fingers = new Map<number, Finger>()
   private readonly input: PlayerInput
+  private readonly speed: number
 
-  constructor(input: PlayerInput) {
+  constructor(input: PlayerInput, speed: number = DRAG_LOOK.touch) {
     this.input = input
+    this.speed = speed
   }
 
   /** Do terceiro dedo em diante, nada muda. */
@@ -47,7 +49,7 @@ export class CameraGesture {
     if (other) {
       const spread = (from: Finger) => Math.max(MIN_PINCH, Math.hypot(from.x - other.x, from.y - other.y))
       this.input.pinch(spread({ x, y }) / spread(finger))
-    } else this.input.turn((x - finger.x) * TOUCH_LOOK, (y - finger.y) * TOUCH_LOOK)
+    } else this.input.turn((x - finger.x) * this.speed, (y - finger.y) * this.speed)
     finger.x = x
     finger.y = y
   }

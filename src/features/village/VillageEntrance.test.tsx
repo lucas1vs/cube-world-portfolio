@@ -53,26 +53,30 @@ const claims3D = () => screen.queryByText(/Caminhe pela vila/) !== null
 const enterButton = () => screen.getByRole('button', { name: 'Entrar na vila' })
 const controls = () => screen.queryByRole('group', { name: 'Como explorar' })
 
-/** O jsdom não captura o mouse: aqui o pedido é aceito ou recusado como em um navegador. */
-const pointer: { element: Element | null; refuse: boolean } = { element: null, refuse: false }
-const setPointer = (element: Element | null) => {
-  pointer.element = element
-  document.dispatchEvent(new Event('pointerlockchange'))
+/** O jsdom não tem tela cheia: aqui o pedido é aceito como em um navegador. */
+const fullscreen: { element: Element | null } = { element: null }
+const setFullscreen = (element: Element | null) => {
+  fullscreen.element = element
+  document.dispatchEvent(new Event('fullscreenchange'))
 }
+const requestFullscreen = vi.fn<Element['requestFullscreen']>()
 const illustration = (container: HTMLElement) => container.querySelector('img')
 
 beforeEach(() => {
   scene.fails = false
-  pointer.element = null
-  pointer.refuse = false
-  vi.stubGlobal('matchMedia', () => ({ matches: true }))
-  Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => pointer.element })
-  Element.prototype.requestPointerLock = vi.fn(function (this: Element) {
-    if (pointer.refuse) return Promise.reject(new Error('recusado'))
-    setPointer(this)
+  fullscreen.element = null
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: !query.includes('display-mode') }))
+  Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => fullscreen.element })
+  requestFullscreen.mockReset().mockImplementation(() => {
+    setFullscreen(document.documentElement)
     return Promise.resolve()
   })
-  document.exitPointerLock = vi.fn(() => setPointer(null))
+  Element.prototype.requestFullscreen = requestFullscreen
+  document.exitFullscreen = vi.fn(() => {
+    setFullscreen(null)
+    return Promise.resolve()
+  })
+  Element.prototype.setPointerCapture = vi.fn()
   Element.prototype.scrollIntoView = vi.fn()
 })
 afterEach(() => {
@@ -162,6 +166,7 @@ async function openControls() {
   startAdventure()
   return view
 }
+const pause = () => fireEvent.keyDown(window, { code: 'Escape' })
 const explore = () => fireEvent.click(screen.getByRole('button', { name: 'Explorar' }))
 
 describe('escolha do aventureiro', () => {
@@ -219,7 +224,7 @@ describe('escolha do aventureiro', () => {
     expect([scene.mode, scene.visitor?.look]).toEqual(['paused', look])
     explore()
     expect([scene.mode, scene.visitor?.look]).toEqual(['exploring', look])
-    act(() => setPointer(null))
+    pause()
     expect(scene.visitor?.look).toEqual(look)
 
     fireEvent.click(screen.getByRole('button', { name: 'Voltar à entrada' }))
@@ -248,57 +253,113 @@ describe('escolha do aventureiro', () => {
 })
 
 describe('exploração', () => {
-  test('mostra os controles antes de capturar o mouse, que só é pedido no clique seguinte', async () => {
-    await openControls()
-    expect(controls()).not.toBeNull()
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Explorar' }))
-    expect(pointer.element).toBeNull()
+  const space = (target: Element) => {
+    const event = new KeyboardEvent('keydown', { code: 'Space', bubbles: true, cancelable: true })
+    target.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+  const view = () => screen.getByTestId('area-do-mouse')
+  const mouse = (clientX: number, clientY: number) => ({ pointerId: 1, pointerType: 'mouse', clientX, clientY })
 
+  test('mostra os controles antes, e Explorar começa sem prender o mouse', async () => {
+    const requestPointerLock = vi.fn(() => Promise.resolve())
+    Element.prototype.requestPointerLock = requestPointerLock
+    await openControls()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Explorar' }))
     explore()
-    expect(pointer.element).not.toBeNull()
     expect(controls()).toBeNull()
+    expect(scene.mode).toBe('exploring')
+    expect(requestPointerLock).not.toHaveBeenCalled()
+    Reflect.deleteProperty(Element.prototype, 'requestPointerLock')
+  })
+
+  test('arrastar gira a câmera, e só mover o mouse não', async () => {
+    await openControls()
+    explore()
+    fireEvent.pointerMove(view(), mouse(50, 50))
+    expect(scene.input?.takeLook().x).toBe(0)
+    fireEvent.pointerDown(view(), mouse(50, 50))
+    fireEvent.pointerMove(view(), mouse(90, 30))
+    const look = scene.input?.takeLook()
+    expect(look?.x).toBeGreaterThan(0)
+    expect(look?.y).toBeLessThan(0)
+    fireEvent.pointerUp(view(), mouse(90, 30))
+    fireEvent.pointerMove(view(), mouse(200, 30))
+    expect(scene.input?.takeLook().x).toBe(0)
+  })
+
+  test('os avisos e a pausa funcionam com o clique', async () => {
+    await openControls()
+    explore()
+    act(() => scene.setNearby?.('foreman'))
+    fireEvent.click(screen.getByRole('button', { name: /Conversar com o mestre/ }))
+    expect(scene.mode).toBe('talking')
+    fireEvent.click(screen.getByRole('button', { name: /Sair/ }))
+    expect(scene.mode).toBe('exploring')
+    fireEvent.click(screen.getByRole('button', { name: /Pausar/ }))
+    expect(controls()).not.toBeNull()
   })
 
   test('Esc pausa, e dá para continuar ou voltar à entrada', async () => {
     await openControls()
     explore()
-    act(() => setPointer(null))
+    pause()
     expect(controls()).not.toBeNull()
 
     explore()
     expect(controls()).toBeNull()
-    act(() => setPointer(null))
+    pause()
     fireEvent.click(screen.getByRole('button', { name: 'Voltar à entrada' }))
     expect(controls()).toBeNull()
     // O botão clicado sumiu: quem usa teclado continua do botão que leva de volta à vila.
     expect(document.activeElement).toBe(enterButton())
   })
 
-  test('solta o mouse quando a janela perde o foco', async () => {
+  test.each(['blur', 'pointerDown', 'click'] as const)('%s fora da vila pausa', async (event) => {
     await openControls()
     explore()
-    fireEvent.blur(window)
-    expect(pointer.element).toBeNull()
+    fireEvent[event](event === 'blur' ? window : document.body)
     expect(controls()).not.toBeNull()
   })
 
-  test('se o navegador recusar a captura, continua em pausa e explica', async () => {
-    await openControls()
-    pointer.refuse = true
+  test('o espaço não rola a página dentro da vila, mas continua acionando botões e escrevendo', async () => {
+    const { container } = await openCharacterSelect()
+    const section = container.querySelector('section') as HTMLElement
+    vi.spyOn(section, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, window.innerHeight))
+    expect(space(document.body)).toBe(true)
+    expect(space(nickname())).toBe(false)
+    typeNickname('Lucas')
+    startAdventure()
+    expect(space(screen.getByRole('button', { name: 'Explorar' }))).toBe(false)
     explore()
-    expect(await screen.findByText(/ainda não liberou o mouse/)).toBeTruthy()
-    expect(controls()).not.toBeNull()
+    expect(space(document.body)).toBe(true)
+    act(() => scene.setNearby?.('nurse'))
+    fireEvent.keyDown(window, { code: 'KeyE' })
+    expect(space(document.body)).toBe(true)
+    fireEvent.keyDown(window, { code: 'Escape' })
+    pause()
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar à entrada' }))
+    expect(space(document.body)).toBe(false)
   })
 
-  test('se a GPU perder a cena, devolve o mouse e volta para a apresentação', async () => {
+  test('em pausa, com o resto da página à vista, o espaço rola como sempre', async () => {
+    const { container } = await openControls()
+    const section = container.querySelector('section') as HTMLElement
+    const bottom = vi.spyOn(section, 'getBoundingClientRect')
+    bottom.mockReturnValue(new DOMRect(0, 0, 100, window.innerHeight))
+    expect(space(document.body)).toBe(true)
+    bottom.mockReturnValue(new DOMRect(0, -window.innerHeight, 100, window.innerHeight))
+    expect(space(document.body)).toBe(false)
+  })
+
+  test('se a GPU perder a cena, volta para a apresentação', async () => {
     await openControls()
     explore()
     act(() => scene.setVisible?.(false))
-    expect(pointer.element).toBeNull()
     expect(enterButton().getAttribute('aria-disabled')).toBe('true')
   })
 
-  test('ao sair da página, devolve o mouse e para de ouvir o teclado', async () => {
+  test('ao sair da página, para de ouvir o teclado', async () => {
     const { unmount } = await openControls()
     explore()
     const press = () => {
@@ -308,8 +369,72 @@ describe('exploração', () => {
     }
     expect(press()).toBe(true)
     unmount()
-    expect(pointer.element).toBeNull()
     expect(press()).toBe(false)
+  })
+})
+
+describe('tela cheia', () => {
+  const requests = () => requestFullscreen.mock.calls.length
+  const lock = vi.fn(() => Promise.resolve())
+  beforeEach(() => {
+    lock.mockClear()
+    Object.defineProperty(navigator, 'keyboard', { configurable: true, value: { lock } })
+    vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+  })
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'keyboard')
+  })
+
+  test('começa em Entrar na vila e pede que o Esc fique com a página', async () => {
+    await openCharacterSelect()
+    expect(fullscreen.element).toBe(document.documentElement)
+    expect(lock).toHaveBeenCalledWith(['Escape'])
+    expect(requestFullscreen).toHaveBeenCalledWith(expect.objectContaining({ keyboardLock: 'browser' }))
+  })
+
+  test('Esc, conversas e a volta à entrada não saem dela, e F11 sai sem pausar', async () => {
+    await openControls()
+    expect(screen.getByText(/aperte F11/)).toBeTruthy()
+    explore()
+    expect(fireEvent.keyDown(window, { code: 'Escape', cancelable: true })).toBe(false)
+    expect(controls()).not.toBeNull()
+    expect(fullscreen.element).not.toBeNull()
+    explore()
+    fireEvent.keyDown(window, { code: 'F11' })
+    expect(fullscreen.element).toBeNull()
+    expect(scene.mode).toBe('exploring')
+  })
+
+  test('quem saiu não é levado de volta ao retomar, só ao entrar na vila de novo', async () => {
+    await openControls()
+    act(() => setFullscreen(null))
+    expect(screen.queryByText(/aperte F11/)).toBeNull()
+    explore()
+    expect(requests()).toBe(1)
+    pause()
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar à entrada' }))
+    fireEvent.click(enterButton())
+    expect(requests()).toBe(2)
+  })
+
+  test('se um link aberto em outra aba encerrou a tela cheia, Explorar volta para ela', async () => {
+    await openControls()
+    vi.spyOn(document, 'hasFocus').mockReturnValue(false)
+    act(() => setFullscreen(null))
+    explore()
+    expect(fullscreen.element).not.toBeNull()
+  })
+
+  test('não pede de novo se o visitante já tinha usado F11, e uma recusa não impede de entrar', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    const { unmount } = await openCharacterSelect()
+    expect(requests()).toBe(0)
+    unmount()
+
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: !query.includes('display-mode') }))
+    requestFullscreen.mockRejectedValue(new Error('recusado'))
+    await openControls()
+    expect(controls()).not.toBeNull()
   })
 })
 
@@ -322,7 +447,6 @@ describe('visita à clínica', () => {
   const chapter = () => screen.getByRole('heading', { level: 3 }).textContent
   const expectExploring = () => {
     expect([dialogue(), book(), controls()]).toEqual([null, null, null])
-    expect(pointer.element).not.toBeNull()
     expect(scene.mode).toBe('exploring')
   }
 
@@ -349,7 +473,7 @@ describe('visita à clínica', () => {
     }
   }
 
-  test('E só inicia a conversa perto da enfermeira, e a conversa solta o mouse', async () => {
+  test('E só inicia a conversa perto da enfermeira, e a conversa solta os controles', async () => {
     await openControls()
     explore()
     press('KeyE')
@@ -360,7 +484,6 @@ describe('visita à clínica', () => {
     press('KeyE')
     expect(says(tourLines[0]?.text)).toBe(true)
     expect(screen.queryByText('Conversar com a enfermeira')).toBeNull()
-    expect(pointer.element).toBeNull()
     expect(controls()).toBeNull()
     expect(scene.mode).toBe('talking')
   })
@@ -432,18 +555,6 @@ describe('visita à clínica', () => {
     expect(chapter()).toBe(chapters[1]?.title)
   })
 
-  test('se o navegador não devolver o mouse, a visita fecha e a placa permite continuar', async () => {
-    await meetNurse()
-    press('KeyE')
-    pointer.refuse = true
-    press('Escape')
-    expect(dialogue()).toBeNull()
-    expect(await screen.findByText(/ainda não liberou o mouse/)).toBeTruthy()
-    pointer.refuse = false
-    explore()
-    expectExploring()
-  })
-
   test('se a GPU perder a cena durante a conversa, volta para a entrada', async () => {
     await meetNurse()
     press('KeyE')
@@ -463,7 +574,6 @@ describe('visita ao banco', () => {
   const approach = (id: Parameters<NonNullable<FakeScene['setNearby']>>[0]) => act(() => scene.setNearby?.(id))
   const expectExploring = () => {
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(pointer.element).not.toBeNull()
     expect(scene.mode).toBe('exploring')
   }
 
@@ -487,7 +597,6 @@ describe('visita ao banco', () => {
     press('KeyE')
     expect(says(pfmTour.tourLines[0]?.text)).toBe(true)
     expect(scene.mode).toBe('talking')
-    expect(pointer.element).toBeNull()
   })
 
   test('todas as falas avançam sem responder às perguntas, até o livro', async () => {
@@ -592,7 +701,7 @@ describe('conversa com o mestre de obras', () => {
   const says = (text: string | undefined) => within(dialogue() ?? document.body).queryAllByText(text ?? '').length > 0
   const expectExploring = () => {
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect([scene.mode, pointer.element === null]).toEqual(['exploring', false])
+    expect(scene.mode).toBe('exploring')
   }
   async function meetForeman() {
     await openControls()
@@ -647,26 +756,23 @@ describe('exploração por toque', () => {
     if (fireEvent.touchEnd(element, { changedTouches: [{ target: element, clientX: 0, clientY: 0 }] })) fireEvent.click(element)
   }
 
-  beforeEach(() => {
-    Element.prototype.setPointerCapture = vi.fn()
-  })
   afterEach(() => {
     Reflect.deleteProperty(navigator, 'maxTouchPoints')
   })
   const setTouchPoints = (count: number) =>
     Object.defineProperty(navigator, 'maxTouchPoints', { configurable: true, value: count })
 
-  /** Celular: sem mouse e sem a captura dele. */
+  /** Celular: sem mouse. */
   async function exploreOnPhone() {
     vi.stubGlobal('matchMedia', () => ({ matches: false }))
-    Reflect.deleteProperty(Element.prototype, 'requestPointerLock')
     setTouchPoints(5)
     await openControls()
     tap(button('Explorar'))
   }
 
-  test('sem mouse, entra na vila e explora sem pedir a captura', async () => {
+  test('sem mouse, entra na vila e explora sem abrir a tela cheia', async () => {
     await exploreOnPhone()
+    expect(fullscreen.element).toBeNull()
     expect(scene.mode).toBe('exploring')
     expect(touchUI()).not.toBeNull()
     expect(controls()).toBeNull()
@@ -798,7 +904,7 @@ describe('exploração por toque', () => {
     tap(button('Pausar'))
     expect(scene.mode).toBe('paused')
     expect(within(controls() ?? document.body).getByText('Analógico')).toBeTruthy()
-    expect(within(controls() ?? document.body).queryByText('Mouse')).toBeNull()
+    expect(within(controls() ?? document.body).queryByText('Rolagem')).toBeNull()
     tap(button('Explorar'))
     expect(scene.mode).toBe('exploring')
     tap(button('Pausar'))
@@ -817,6 +923,7 @@ describe('exploração por toque', () => {
 
   describe('em aparelhos com mouse e toque', () => {
     const mouse = { pointerId: 50, pointerType: 'mouse' }
+    const desktopView = () => screen.getByTestId('area-do-mouse')
     beforeEach(() => setTouchPoints(10))
     /** Um clique completo do mouse. O botão precisa ser o mesmo, no mesmo lugar, do início ao fim do gesto. */
     const click = (element: HTMLElement) => {
@@ -848,7 +955,7 @@ describe('exploração por toque', () => {
         await exploreByTouch()
         tilt(1, 200, 0)
         press(button('Pausar'))
-        expect([scene.mode, scene.input?.intent, pointer.element]).toEqual(['paused', STILL, null])
+        expect([scene.mode, scene.input?.intent]).toEqual(['paused', STILL])
         expect(controls()).not.toBeNull()
       })
 
@@ -883,17 +990,16 @@ describe('exploração por toque', () => {
       await exploreByTouch()
       tap(button('Pausar'))
       click(button('Explorar'))
-      expect(pointer.element).not.toBeNull()
       expect([scene.mode, touchUI()]).toEqual(['exploring', null])
 
-      act(() => setPointer(null))
-      expect(screen.getByText('Mouse')).toBeTruthy()
+      pause()
+      expect(screen.getByText('Rolagem')).toBeTruthy()
       tap(button('Explorar'))
-      expect([scene.mode, pointer.element]).toEqual(['exploring', null])
+      expect(scene.mode).toBe('exploring')
       expect(touchUI()).not.toBeNull()
 
       click(button('Pausar'))
-      expect(screen.getByText('Mouse')).toBeTruthy()
+      expect(screen.getByText('Rolagem')).toBeTruthy()
     })
 
     test('trocar de controle na vila solta o analógico e as teclas', async () => {
@@ -904,25 +1010,25 @@ describe('exploração por toque', () => {
 
       fireEvent.keyDown(window, { code: 'KeyW' })
       expect(scene.input?.intent.forward).toBe(1)
-      fireEvent.pointerDown(pointer.element as HTMLElement, finger(1))
+      fireEvent.pointerDown(desktopView(), finger(1))
       expect([scene.mode, scene.input?.intent]).toEqual(['exploring', STILL])
       expect(touchUI()).not.toBeNull()
     })
 
-    test('o clique captura o mouse, sem controles na tela', async () => {
+    test('com o clique, não há controles de toque na tela', async () => {
       await openControls()
       fireEvent.pointerDown(button('Explorar'), mouse)
       explore()
-      expect(pointer.element).not.toBeNull()
       expect([scene.mode, touchUI()]).toEqual(['exploring', null])
+      // Tocar em um botão aciona o botão, sem trocar a tela no meio do gesto.
       act(() => scene.setNearby?.('nurse'))
-      expect(screen.queryByRole('button', { name: /Conversar/ })).toBeNull()
+      tap(button(/Conversar com a enfermeira/))
+      expect(scene.mode).toBe('talking')
     })
 
-    test('o toque explora sem capturar, e as teclas E e L continuam valendo', async () => {
+    test('o toque explora, e as teclas E e L continuam valendo', async () => {
       await openControls()
       tap(button('Explorar'))
-      expect(pointer.element).toBeNull()
       expect(touchUI()).not.toBeNull()
       act(() => scene.setNearby?.('nurse'))
       fireEvent.keyDown(window, { code: 'KeyE' })
@@ -932,13 +1038,11 @@ describe('exploração por toque', () => {
     test('troca de controle no meio da exploração, nos dois sentidos, sem pausar', async () => {
       await openControls()
       explore()
-      const captured = pointer.element as HTMLElement
-      fireEvent.pointerDown(captured, finger(1))
-      expect([scene.mode, pointer.element]).toEqual(['exploring', null])
+      fireEvent.pointerDown(desktopView(), finger(1))
+      expect(scene.mode).toBe('exploring')
       expect(touchUI()).not.toBeNull()
 
       fireEvent.pointerDown(view(), mouse)
-      expect(pointer.element).not.toBeNull()
       expect([scene.mode, touchUI()]).toEqual(['exploring', null])
     })
   })

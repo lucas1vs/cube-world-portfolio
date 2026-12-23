@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, type ReactNode, type Ref } from 'react'
+import { Component, lazy, Suspense, type ReactNode } from 'react'
 import type { NpcId } from '../npcs/models.ts'
 import type { Exploration } from '../player/useExploration.ts'
 import type { Visitor } from './scene/VillageScene.tsx'
@@ -9,8 +9,6 @@ import styles from './VillageBackdrop.module.css'
 const VillageCanvas = lazy(() => import('./scene/VillageCanvas.tsx'))
 
 interface VillageBackdropProps {
-  /** Elemento que captura o mouse durante a exploração. */
-  ref?: Ref<HTMLDivElement>
   exploration: Exploration
   visitor: Visitor
   onNearbyChange: (id: NpcId | null) => void
@@ -23,7 +21,6 @@ interface VillageBackdropProps {
 
 /** Vila em 3D. A ilustração aparece enquanto ela carrega e continua no lugar se o 3D não funcionar. */
 export function VillageBackdrop({
-  ref,
   exploration,
   visitor,
   onNearbyChange,
@@ -33,7 +30,6 @@ export function VillageBackdrop({
 }: VillageBackdropProps) {
   return (
     <div
-      ref={ref}
       className={styles.backdrop}
       data-exploring={exploration.mode !== 'presenting'}
       role="img"
