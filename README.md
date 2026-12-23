@@ -1,4 +1,4 @@
-# Cube World Portfolio
+# Lucas World Portfolio
 
 Portfólio interativo em 3D de Lucas Domingos, desenvolvedor backend C# e .NET.
 
